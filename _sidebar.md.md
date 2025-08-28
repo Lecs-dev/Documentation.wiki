@@ -2,7 +2,7 @@
   - [Домашняя страница](Home)
   - [Частые вопросы](FAQ)
 
-- **🚀 Ресурсы **
+- **🚀 Ресурсы**
   - [Базы](Getting-Started/Installation)
   - [Хранилища](Getting-Started/Configuration)
   - [Прочее](Getting-Started/First-Steps)
