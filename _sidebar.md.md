@@ -2,7 +2,7 @@
   - [Домашняя страница](Home)
   - [Частые вопросы](FAQ)
 
-- **🚀 Начало работы**
+- **🚀 Ресурсы **
   - [Установка](Getting-Started/Installation)
   - [Настройка](Getting-Started/Configuration)
   - [Первые шаги](Getting-Started/First-Steps)
@@ -17,7 +17,6 @@
   - [Методы](API/Methods)
   - [Примеры](API/Examples)
 
-- **🤝 Участие**
-  - [Вклад в проект](Contributing/Guidelines)
+- **🤝 Стандарты разработки**
   - [Стиль кода](Contributing/Code-Style)
   - [Тестирование](Contributing/Testing)
