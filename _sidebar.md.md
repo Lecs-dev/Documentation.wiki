@@ -3,9 +3,9 @@
   - [Частые вопросы](FAQ)
 
 - **🚀 Ресурсы **
-  - [Установка](Getting-Started/Installation)
-  - [Настройка](Getting-Started/Configuration)
-  - [Первые шаги](Getting-Started/First-Steps)
+  - [Базы](Getting-Started/Installation)
+  - [Хранилища](Getting-Started/Configuration)
+  - [Прочее](Getting-Started/First-Steps)
 
 - **📚 Руководства**
   - [Базовое использование](Guides/Basic-Usage)
