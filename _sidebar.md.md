@@ -3,9 +3,9 @@
   - [Частые вопросы](FAQ)
 
 - **🚀 Ресурсы**
-  - [Базы](Getting-Started-Installation)
-  - [Хранилища](Getting-Started-Configuration)
-  - [Прочее](Getting-Started-First-Steps)
+  - [Базы](Ресурсы-Базы.md)
+  - [Хранилища](Ресурсы-Хранилища.md)
+  - [Прочее](Ресурсы-Прочее.md)
 
 - **📚 Руководства**
   - [Базовое использование](Guides-Basic-Usage)
