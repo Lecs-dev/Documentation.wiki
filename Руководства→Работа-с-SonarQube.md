@@ -3,7 +3,10 @@
  - cd C:\sonarqube\bin\windows-x86-64
  - .\startsonar.bat
 - ждем минуты 3
-- Если запуск успешный, то увидим последнюю строку типа **2025.11.19 10:05:50 INFO  app[][o.s.a.SchedulerImpl] SonarQube is operational**
+- Если запуск успешный, то увидим последнюю строку типа 
+```
+2025.11.19 10:05:50 INFO  app[][o.s.a.SchedulerImpl] SonarQube is operational
+```
 - После успешного запуска доступен http://localhost:9000/
 - Доступна админка 
 - Токен:sqa_fc7d3ba686eb61a5de17b9620442118e0365c63a
