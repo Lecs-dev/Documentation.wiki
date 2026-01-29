@@ -1,8 +1,10 @@
 - сервер SonarQube запускается на сервере temp-srv
 - убедитесь, что запущен сервис PostgreSQL
-- в консоли выполняем
- - cd C:\sonarqube\bin\windows-x86-64
- - .\startsonar.bat
+- в консоли выполняем 
+```
+cd C:\sonarqube\bin\windows-x86-64
+.\startsonar.bat 
+```
 - ждем минуты 3
 - Если запуск успешный, то увидим последнюю строку типа 
 ```
