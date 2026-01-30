@@ -27,6 +27,12 @@ cd C:\sonarqube\bin\windows-x86-64
 15:27:30.442 INFO  EXECUTION SUCCESS
 15:27:30.449 INFO  Total time: 10:07.814s
 ```
+#### Анализ
+>Security-Ошибки,
+>Reliability-Уязвимости,
+>Maintainability- ДефентыКода,
+>Hotspots - Покрытие(горячие точки)
+>Duplications - Дублирование,%
 
 ### Настройки, доступ
 #### PostgreSQL
