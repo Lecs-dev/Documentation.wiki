@@ -21,6 +21,9 @@ cd C:\sonarqube\bin\windows-x86-64
 #### Запуск анализа проекта
 - Запускаем анализ проекта через скрипт project1c/check.bat
 ```
+cd C:\sonarqube\bin\windows-x86-64
+.\startsonar.bat
+
 Получаем строки типа
 15:27:29.673 INFO  Analysis total time: 9:50.869 s
 15:27:29.678 INFO  SonarScanner Engine completed successfully
