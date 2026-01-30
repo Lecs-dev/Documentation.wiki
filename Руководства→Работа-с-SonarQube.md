@@ -27,3 +27,20 @@ cd C:\sonarqube\bin\windows-x86-64
 15:27:30.442 INFO  EXECUTION SUCCESS
 15:27:30.449 INFO  Total time: 10:07.814s
 ```
+
+### Настройки, доступ
+#### PostgreSQL
+>sonar.jdbc.url=jdbc:postgresql://localhost:5432/sonarqube
+>sonar.jdbc.username=postgres
+>sonar.jdbc.password=12sql34
+
+#### Веб-сервер
+>sonar.web.host=127.0.0.1
+>sonar.web.port=9000
+
+#### http://localhost:9000
+>admin
+>admin
+
+>новый пароль
+>Sonarqube#25
