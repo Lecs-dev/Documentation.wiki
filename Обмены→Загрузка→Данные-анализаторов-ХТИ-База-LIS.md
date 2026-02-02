@@ -31,6 +31,7 @@
 ```bsl
 //отправить результат по одному иссл-нию
 //post, http://dbs-12.z.lan:80/CL_ABC_2021_TEST/ru_RU/ws/SarmatSVExchange
+//авторизация базовая, softbal, пароль ...
 ```
 //body
 ```xml
