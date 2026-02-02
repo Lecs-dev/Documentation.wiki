@@ -55,13 +55,38 @@
 </soap:Envelope>
 ```
 ### Порядок работы
-1. отбор
-```bsl
+1. Рабочая база (прод): 
+> Srvr="dbs-08.z.lan";Ref="LIS";
+2. Публикация/каталог, Apache 2.4: 
+> lis
 
-```
-2. ...
+> C:\Web_services\
+3. Коллекция в postman: folder **Lis**
 ```bsl
-...
+//отправить результат по одному иссл-нию
+//post, http://172.30.14.240:8080/lis/ru_RU/ws/SarmatSVExchange
+//авторизация базовая, softbal, пароль ...
+```
+//body
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+  <soap:Body>
+    <Download xmlns="http://Apps-10/ws/SarmatSVExchange/Exchange">
+      <IncomingData>{"date":"12:51:22 30.01.2026","probeNumber":"780000964109","substanceResults":[{"substance":"PCP","conclusion":"1"}]}</IncomingData>
+    </Download>
+  </soap:Body>
+</soap:Envelope>
+```
+//ответ
+```xml
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    <soap:Body>
+        <m:DownloadResponse xmlns:m="http://Apps-10/ws/SarmatSVExchange/Exchange">
+            <m:return xmlns:xs="http://www.w3.org/2001/XMLSchema"
+					xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">{"КодСостояния":"200","Описание":"OK. Thank you. I'm waiting for the next batch."}</m:return>
+        </m:DownloadResponse>
+    </soap:Body>
+</soap:Envelope>
 ```
 ### Использование внешней обработки
 
