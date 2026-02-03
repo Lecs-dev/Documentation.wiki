@@ -19,6 +19,17 @@ cd C:\sonarqube\bin\windows-x86-64
 - Если файлы есть на git, то пропускаем два пункта выше, делаем так git clone url_моего_проекта_на_git /C:/sonarqube/project1c/src
 
 #### Запуск анализа проекта
+```
+//Редактируем , если нужно, файл .../project1c/sonar-project.properties, только латиницей, 
+или кириллицей, но в уникоде, типа: sonar.projectName=\u041C\u043E\u0439\u041B\u0443\u0447\u0448\u0438\u0439\u041F\u0440\u043E\u0435\u043A\u0442
+Для кодировки кириллицы используем сервис https://www.online-toolz.com/tools/text-unicode-entities-convertor.php. После кодировки нужно будет заменить символы % на \.
+sonar.projectKey - ключ проекта
+sonar.projectName - имя проекта
+sonar.projectVersion - версию проекта
+
+# относительный или абсолютный путь к каталогу с исходными кодом - ЭТО ВАЖНО, каждому проекту свой путь , к примеру, **C:\sonarqube\project1c\srclisext1**
+sonar.sources=srclisext1
+```
 - Запускаем анализ проекта через скрипт project1c/check.bat
 ```
 cd C:\sonarqube\bin\windows-x86-64
