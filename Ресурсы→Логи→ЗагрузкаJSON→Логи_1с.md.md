@@ -1,0 +1,1 @@
+\\FTP-01\FTP.Tranzit\Logs
