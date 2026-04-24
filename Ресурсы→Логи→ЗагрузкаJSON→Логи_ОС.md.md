@@ -1,1 +1,1 @@
-\\\ftp-01\FTPSVC1
+> \\\ftp-01\FTPSVC1
