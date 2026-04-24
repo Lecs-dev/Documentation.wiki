@@ -1,1 +1,1 @@
-\\\FTP-01\FTP.Tranzit\Logs
+> \\\FTP-01\FTP.Tranzit\Logs
