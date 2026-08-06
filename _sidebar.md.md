@@ -20,6 +20,8 @@
   - [Расширенные возможности](Guides-Advanced-Features)
   - [Решение проблем](Guides-Troubleshooting)
   - [Работа с SonarQube](Руководства→Работа-с-SonarQube)
+  - *** EDT
+    - [Версии/конфигурации](EDT-Версии-Конфигурации)
 
 - **🔧 API**
   - [Обзор API](API-Обзор.md)
