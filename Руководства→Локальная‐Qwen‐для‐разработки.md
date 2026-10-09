@@ -226,7 +226,7 @@ def main():
     parsed = urllib.parse.urlsplit(backend)
     if parsed.hostname != '172.30.30.100' or parsed.port != 8080 or parsed.scheme != 'http':
         raise RuntimeError('This launcher is configured for local Qwen at http://172.30.30.100:8080/v1; check codex-home/config.toml.')
-    codex = shutil.which('codex.cmd' if os.name == 'nt' else 'codex')
+    codex = (shutil.which('codex.exe') or shutil.which('codex.cmd')) if os.name == 'nt' else shutil.which('codex')
     if not codex:
         raise RuntimeError('Codex CLI not found. Install with npm install -g @openai/codex.')
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
@@ -291,7 +291,14 @@ def main():
     args = ['--no-daemon', '-c', f'model_providers.{provider_id}.base_url=http://127.0.0.1:{server.server_port}/v1',
             '-c', f'model_provider={provider_id}', '-c', f'model={config["model"]}',
             '-c', f'model_catalog_json={home / "models.json"}'] + sys.argv[1:]
-    command = [os.environ['COMSPEC'], '/d', '/c', codex, *args] if os.name == 'nt' else [codex, *args]
+    if os.name == 'nt' and codex.lower().endswith('.cmd'):
+        entry = Path(codex).parent / 'node_modules' / '@openai' / 'codex' / 'bin' / 'codex.js'
+        node = shutil.which('node.exe')
+        if not node or not entry.is_file():
+            raise RuntimeError('Cannot locate the npm Codex entrypoint. Reinstall with npm install -g @openai/codex.')
+        command = [node, str(entry), *args]
+    else:
+        command = [codex, *args]
     print('Codex CLI → локальная Qwen', flush=True)
     print(f"Модель: {config['model']}", flush=True)
     print(f'Сервер модели: {backend}; адаптер: 127.0.0.1:{server.server_port}', flush=True)
