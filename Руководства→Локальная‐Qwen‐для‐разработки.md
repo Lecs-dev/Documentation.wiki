@@ -20,11 +20,11 @@ D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen\codex-local.cmd
 
 ## 2. Что установить на другом компьютере
 
-1. Установите Node.js с npm и Python **3.11 или новее**. Проверьте `node --version`, `npm --version`, `py -3 --version` либо `python --version`.
+1. Установите [Node.js LTS с npm](https://nodejs.org/en/download) и [Python для Windows](https://www.python.org/downloads/windows/) **3.11 или новее**. После установки откройте новый терминал. Проверьте `node --version`, `npm --version`, `py -3 --version` либо `python --version`.
 2. Установите настоящий Codex CLI:
 
    ```cmd
-   npm install -g @openai/codex
+   npm install -g @openai/codex@0.162.0
    codex --version
    ```
 
@@ -305,6 +305,8 @@ def main():
     try:
         result = subprocess.run(command, env=env)
         return result.returncode
+    except KeyboardInterrupt:
+        return 130
     finally:
         server.shutdown()
         server.server_close()
@@ -342,6 +344,9 @@ base_url = "http://172.30.30.100:8080/v1"
 wire_api = "responses"
 requires_openai_auth = false
 supports_websockets = false
+
+[tui]
+screen_reader_detection_done = true
 ```
 
 </details>
