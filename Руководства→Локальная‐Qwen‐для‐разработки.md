@@ -1,361 +1,409 @@
-Эта папка содержит готовый клиент к Qwen через Open WebUI. Её можно целиком скопировать в другой проект. Клиент читает `.env` рядом с собой, поэтому работает из любого текущего каталога. Для нового компьютера нужны Python, доступ к серверу и собственная настройка авторизации.
+`codex-local.cmd` запускает настоящий Codex CLI с моделью **Qwen3.8-35B-A3B-Q4_K_M** на вашем сервере `172.30.30.100:8080`. Вы задаёте задания в терминале; Codex читает файлы проекта, выполняет команды и вносит изменения через свои инструменты. Ответы генерирует локальная Qwen. Квота облачных моделей OpenAI для этих запросов не используется.
 
-Клиент вызывает модель на сервере `http://172.30.30.100:3000`. Он не устанавливает модель на новый компьютер: GGUF-файл и сервер остаются на прежнем сервере. Новый компьютер должен иметь доступ к этому адресу через локальную сеть или VPN.
+## 1. Запустить сейчас
 
-## Обычный чат в терминале
-
-Чтобы просто общаться с Qwen, откройте cmd и выполните:
-
-```cmd
-cd /d D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
-local-qwen.cmd
-```
-
-Появится приглашение `Вы>`. Введите сообщение и нажмите Enter. После ответа появится следующее приглашение: продолжайте разговор, повторно запускать программу не нужно. Предыдущие сообщения и ответы передаются модели как контекст текущего разговора.
-
-```text
-Вы> Привет, помоги разобраться с запросом 1С.
-Qwen> ...
-Вы> А теперь объясни подробнее последний пункт.
-Qwen> ...
-Вы> /exit
-```
-
-`local-qwen.cmd` запускает чат через прямой сервер `172.30.30.100:8080`. Настройки этого запуска находятся в `.env.direct.example` рядом со скриптом; ключ и вход не нужны. В начале отображаются адрес и точный идентификатор выбранной модели. После копирования папки в другой проект перейдите в её новое расположение и выполните ту же команду `local-qwen.cmd`.
-
-В PowerShell из папки клиента запустите `./local-qwen.cmd`. В этой среде текущий каталог не ищется автоматически: команда `qwen.cmd` без `./` может вызвать установленный глобально Qwen Code с собственными настройками. Надёжный запуск из любого каталога PowerShell:
+Откройте терминал в каталоге проекта, с которым хотите работать. В уже открытом PowerShell выполните:
 
 ```powershell
-& "D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen\local-qwen.cmd"
+& "D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen\codex-local.cmd"
 ```
 
-Для чата с вашими настройками `.env` используйте `./qwen.cmd chat`; для другого файла настроек — `./qwen.cmd --env "путь-к-настройкам.env" chat`.
-
-Команды внутри чата: `/exit` — закончить, `/clear` — начать новый разговор, `/help` — помощь. Для вставки нескольких строк введите `/multi`, затем текст; завершите ввод отдельной строкой с одной точкой `.`. Ответ появляется после завершения генерации. История хранится в памяти до выхода и не записывается в файлы. Для длинного разговора можно начать заново через `/clear`, когда контекст становится слишком большим.
-
-## Прямое подключение к llama.cpp без API key
-
-На нашем сервере доступны два подключения: Open WebUI на порту `3000` с авторизацией и llama.cpp на порту `8080` с OpenAI-совместимым API. 09.10.2026 прямой запрос к `http://172.30.30.100:8080/v1/chat/completions` принят без заголовка Authorization и вернул ответ Qwen. Для этого подключения получать ключ Open WebUI не требуется.
-
-Из папки клиента можно сразу выполнить:
+В cmd:
 
 ```cmd
-qwen.cmd --env .env.direct.example models
-qwen.cmd --env .env.direct.example ask --input examples\task.txt
+D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen\codex-local.cmd
 ```
 
-Чтобы сделать прямое подключение основным, сохраните текущий `.env`, если он нужен, и скопируйте `.env.direct.example` в `.env`. Далее выполняйте обычные `qwen.cmd models` и `qwen.cmd ask ...` без `--env` и без `login`. Для этого режима нужны значения:
+Откроется интерактивный интерфейс Codex. Напишите, например: «Прочитай AGENTS.md и объясни структуру проекта. Файлы пока не меняй». Дальше продолжайте диалог обычным вводом. `Ctrl+C` завершает запуск.
 
-```dotenv
-QWEN_API_STYLE=openai
-QWEN_BASE_URL=http://172.30.30.100:8080/v1
-QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
-QWEN_AUTH=none
-```
+Рабочий проект — текущая папка терминала. Перейти в папку `local-qwen` для запуска не нужно. Команда `codex` сама по себе использует обычную конфигурацию установленного Codex; для локальной Qwen используйте именно **`codex-local.cmd` по полному пути**.
 
-`QWEN_AUTH=none` отключает передачу ключа и чтение файла сессии. Если авторизация включена на самом сервере llama.cpp, задайте `QWEN_AUTH=auto` и его реальный ключ в `QWEN_API_KEY`; ключ Open WebUI относится к другому сервису. [Документация llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+## 2. Что установить на другом компьютере
 
-Другие программы могут использовать OpenAI SDK напрямую. Для отдельного Python-скрипта установите пакет командой `python -m pip install openai`, затем сохраните и запустите:
+1. Установите Node.js с npm и Python **3.11 или новее**. Проверьте `node --version`, `npm --version`, `py -3 --version` либо `python --version`.
+2. Установите настоящий Codex CLI:
 
-```python
-from openai import OpenAI
+   ```cmd
+   npm install -g @openai/codex
+   codex --version
+   ```
 
-client = OpenAI(
-    base_url="http://172.30.30.100:8080/v1",
-    api_key="not-needed",
-)
-response = client.chat.completions.create(
-    model="/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf",
-    messages=[{"role": "user", "content": "Сколько будет 17 + 25?"}],
-)
-print(response.choices[0].message.content)
-```
+3. Распакуйте `local-qwen-portable.zip` в выбранное место, например `D:\Tools`. Получится `D:\Tools\local-qwen`.
+4. Убедитесь, что компьютер видит `172.30.30.100:8080` через вашу сеть или VPN.
+5. Откройте терминал в нужном проекте и запустите `D:\Tools\local-qwen\codex-local.cmd`. В PowerShell добавьте `&` и кавычки вокруг пути.
 
-`not-needed` здесь — непустая заглушка для SDK. На проверенном прямом сервере ключ не проверяется. Основной переносимый клиент `qwen.py` по-прежнему работает без установки пакета `openai`.
+Веса модели, Ollama, пакет Python `openai` и виртуальное окружение на клиентском компьютере для этого запуска не нужны. Скрипт использует стандартную библиотеку Python. На текущем компьютере Codex и Python уже установлены.
 
-Шаги ниже описывают подключение через Open WebUI; для прямого режима используйте шаблон `.env.direct.example` вместо `.env.example` и пропустите раздел авторизации.
-
-## 1. Быстрый запуск на уже настроенном компьютере
-
-Сейчас папка находится здесь:
+## 3. Что находится в переносимой папке
 
 ```text
-D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
+local-qwen/
+    codex-local.cmd         одна команда запуска для Windows
+    codex_local.py          запуск Codex и адаптер к серверу Qwen
+    codex-home/
+        config.toml        адрес сервера, модель и настройки Codex
+        models.json        каталог с единственной локальной Qwen
+    README.md              эта инструкция
+    AGENT_INSTRUCTIONS.md  инструкция запуска для другого агента
+    CHAT_CLIENT.md         дополнительный обычный чат и Open WebUI
 ```
 
-В ней уже есть настроенный `.env` и зашифрованная сессия. Под тем же пользователем Windows повторный вход пока не нужен. Откройте **cmd** или вкладку «Командная строка» Windows Terminal и выполните:
+Остальные файлы `qwen.py`, `qwen.cmd`, `local-qwen.cmd` и `.env.*` относятся к дополнительному чат-клиенту. Для Codex используйте первые четыре файла и эту инструкцию.
 
-```cmd
-cd /d D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
-qwen.cmd status
-qwen.cmd models
-qwen.cmd ask --input examples\task.txt --output work\answer.txt
-type work\answer.txt
+Codex сохраняет собственную историю и служебные данные в `codex-home` рядом со скриптом. Архив содержит только исходные настройки: история, рабочие сессии и секреты в него не включены. Папку можно хранить отдельно от проектов и запускать по абсолютному пути. На новом компьютере достаточно распаковать архив и установить зависимости из шага 2.
+
+## 4. Настройки и авторизация
+
+Настройки Codex находятся в **`codex-home/config.toml`**, а не в `.env`:
+
+```toml
+model = "/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf"
+model_provider = "local_qwen"
+model_context_window = 262144
+web_search = "disabled"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[windows]
+sandbox = "unelevated"
+
+[model_providers.local_qwen]
+name = "Local Qwen via llama.cpp"
+base_url = "http://172.30.30.100:8080/v1"
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
 ```
 
-`status` показывает выбранный `.env`, адрес, модель и способ авторизации без секретов. Эта команда не обращается к серверу. `models` проверяет сеть и авторизацию; в ответе должен быть `id` модели. Последние команды отправляют тестовое задание и читают ответ: «Подключение Qwen работает. 17 + 25 = 42.»
+Прямой сервер llama.cpp на порту **8080** проверен: он принимает запросы без ключа. Генерировать API key, указывать пароль Open WebUI или выполнять `codex login` для этого подключения не требуется. Web UI на порту **3000** — отдельный сервис; его учётные данные этому запуску не нужны.
 
-Следующие разделы объясняют установку с нуля и перенос.
+Запускатель использует отдельный `CODEX_HOME`, удаляет `OPENAI_API_KEY`, `CODEX_API_KEY` и `OPENAI_BASE_URL` из окружения дочернего процесса. Обычная конфигурация Codex в профиле пользователя не меняется. Каталог `models.json` содержит только вашу Qwen, поэтому в этом запуске нет списка облачных моделей.
 
-## 2. Что установить на новом компьютере
+Адрес `172.30.30.100:8080` закреплён также в проверке `codex_local.py`. При переносе в другой проект менять его не нужно. Если переносится сам сервер на другой IP, измените адрес в `config.toml` и проверку адреса в `codex_local.py`; при смене модели обновите её точный `model` и `slug` в `models.json`.
 
-Нужен **Python 3.10 или новее**. Если команда `py -3 --version` или `python --version` уже показывает подходящую версию, установка не требуется. В текущем проекте используется существующий `.graph-tests-venv`; в новом проекте создавать такой каталог не нужно.
-
-Для Windows установите Python с [официальной страницы](https://www.python.org/downloads/windows/), откройте новый терминал после установки и проверьте:
-
-```cmd
-py -3 --version
-```
-
-Если Python доступен только командой `python`, проверьте `python --version`. Запускатель умеет использовать оба варианта.
-
-`pip install`, виртуальное окружение, OpenAI SDK, Ollama и загрузка весов на клиентский компьютер не нужны. Скрипт использует только стандартную библиотеку Python.
-
-## 3. Куда поместить файлы
-
-Скопируйте **всю папку** `local-qwen` в корень нужного проекта, например:
+## 5. Как устроено подключение
 
 ```text
-D:\Projects\another-project\local-qwen\
-    qwen.py                 клиент
-    qwen.cmd                запускатель для Windows
-    local-qwen.cmd          отдельное имя для локального чата, без конфликта с Qwen Code
-    .env.example            шаблон настроек без секретов
-    .env.direct.example     прямое подключение на порт 8080 без ключа
-    .env                    ваши рабочие настройки
-    .session.token          создаётся командой login
-    .gitignore              исключает секреты и рабочие задания
-    README.md               эта инструкция
-    AGENT_INSTRUCTIONS.md   инструкции для другого агента
-    examples\task.txt       тестовое задание
-    work\                   задания и ответы, создаётся при работе
+Codex CLI → адаптер 127.0.0.1:<свободный порт> → 172.30.30.100:8080/v1/responses → Qwen
 ```
 
-Для чистой установки можно распаковать подготовленный `local-qwen-portable.zip` в выбранный каталог. Архив содержит скрипты, шаблон и инструкции; рабочих секретов и сессии в нём нет.
+Codex этой версии использует Responses API. Сервер принимает этот API, но шаблон Qwen отклоняет несколько системных сообщений Codex. Адаптер объединяет сообщения `system` и `developer` в одно начальное сообщение и передаёт остальное на сервер. Он запускается вместе с Codex, слушает только localhost и завершается при выходе. Отдельно запускать или устанавливать службу не нужно.
 
-Если у вас только страница Wiki, исходники необходимых файлов приведены в разделе «Файлы для установки со страницы Wiki» внизу страницы. Сохраните каждый блок под указанным именем в одну папку; установите Python и продолжайте со следующего шага.
+Генерация идёт только через закреплённый локальный сервер. Если он недоступен, запрос завершается ошибкой; автоматического перехода на облачную модель нет. Счётчики `input_tokens` и `output_tokens` в выводе Codex — объём работы локальной Qwen, а не расход квоты OpenAI.
 
-## 4. Создать и заполнить .env
+Codex использует правила текущего проекта, включая `AGENTS.md`. Общие инструкции локальной модели также требуют cmd с `login=false`, запрещают прямой запуск PowerShell и запрещают git без явного задания пользователя. Изменения остаются в проекте, из которого вы запустили терминал. По умолчанию включены `workspace-write` и подтверждения `on-request`.
 
-На новом компьютере откройте cmd в папке клиента:
+Официальная справка: [собственные провайдеры и CODEX_HOME](https://learn.chatgpt.com/docs/config-file/config-advanced), [параметры CLI](https://learn.chatgpt.com/docs/cli/reference).
 
-```cmd
-cd /d D:\Projects\another-project\local-qwen
-if not exist .env copy .env.example .env
-notepad .env
-```
+## 6. Разовое задание и запуск другим агентом
 
-Файл должен называться **`.env`**, а не `.env.txt`. Его расположение — рядом с `qwen.py`. Содержимое для нашего сервера:
-
-```dotenv
-QWEN_BASE_URL=http://172.30.30.100:3000
-QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
-QWEN_API_KEY=
-QWEN_EMAIL=
-QWEN_PASSWORD=
-QWEN_TOKEN_FILE=.session.token
-QWEN_TIMEOUT=180
-QWEN_MAX_TOKENS=4096
-QWEN_USE_PROXY=false
-```
-
-Адрес указывается без `/api` и `/chat/completions`: клиент добавляет пути сам. `QWEN_MODEL` — точный **API id**, а не краткое название в интерфейсе. Значения с пробелами можно заключать в одинарные или двойные кавычки. Подстановка переменных и комментарии в конце строки не поддерживаются; комментарий должен занимать отдельную строку с `#`.
-
-Настройте **один** способ авторизации из следующего раздела.
-
-## 5. Авторизация
-
-### Вариант A — API key в .env для агентов и переноса
-
-1. Откройте Open WebUI в браузере и войдите в свою учётную запись.
-2. Откройте **Settings → Account → API keys**, раскройте **Show** рядом с Secrets и скопируйте существующий ключ; если ключа ещё нет, создайте его.
-3. В `.env` заполните `QWEN_API_KEY=ваш_ключ`. Поля `QWEN_EMAIL` и `QWEN_PASSWORD` оставьте пустыми.
-4. Сохраните файл и выполните `qwen.cmd models`. Команда `login` для этого варианта не нужна.
-
-Если API keys отсутствует, администратор проверяет **Settings → Admin → Authentication → API Keys** и разрешение API Keys для вашей группы. Создание нового ключа заменяет предыдущий ключ того же аккаунта — для уже работающего подключения используйте имеющийся. [Настройка API keys Open WebUI](https://docs.openwebui.com/features/authentication-access/api-keys/).
-
-Ключ в `.env` читается клиентом автоматически; отдельно «активировать» или импортировать `.env` в терминале не требуется. Этот способ подходит для другого агента без интерактивного ввода и для нового компьютера. `.env` с ключом является секретным файлом; `.gitignore` в папке исключает его из отслеживания, но не шифрует файл.
-
-### Вариант B — вход с паролем в терминале
-
-Если API key не настроен, оставьте `QWEN_API_KEY` пустым и выполните:
-
-```cmd
-qwen.cmd login
-```
-
-Введите email, затем пароль при запросе. При вводе пароль не отображается и в файлы не записывается. После успешного входа появится `.session.token`; затем выполните:
-
-```cmd
-qwen.cmd models
-```
-
-Под Windows `.session.token` зашифрован DPAPI и привязан к пользователю Windows на этом компьютере. Другой терминал и другой агент под тем же пользователем могут использовать его сразу. На другом компьютере или под другой учётной записью Windows снова выполните `login`. На Linux/macOS сессия записывается как секретный файл с правами `0600`.
-
-### Вариант C — email и пароль в .env для входа без диалога
-
-Для среды, где невозможно ответить на приглашение, можно заполнить:
-
-```dotenv
-QWEN_API_KEY=
-QWEN_EMAIL=your-account@example.org
-QWEN_PASSWORD=your-password
-```
-
-Затем выполните `qwen.cmd login` и `qwen.cmd models`. Команда `login` прочитает email и пароль из `.env` и сохранит сессию. Команды `ask` и `models` сами не выполняют вход; после истечения сессии надо снова запустить `login`.
-
-Пароль в таком `.env` хранится открытым текстом. После входа можно очистить `QWEN_PASSWORD`, сохранив токен. Для постоянной автоматизации удобнее вариант A.
-
-**Приоритет авторизации:** непустой `QWEN_API_KEY` используется первым; иначе используется `.session.token`. Если ключ неверный, `login` не исправит вызовы, пока вы не замените или не очистите `QWEN_API_KEY`.
-
-## 6. Проверить подключение
-
-```cmd
-qwen.cmd status
-qwen.cmd models
-qwen.cmd ask --input examples\task.txt --output work\answer.txt
-```
-
-Если нужная модель имеет другой `id`, скопируйте значение из вывода `models` в `QWEN_MODEL` в `.env`. Повторите запрос. Все команды при успехе завершаются с кодом `0`, при ошибке — с ненулевым кодом и сообщением в stderr.
-
-## 7. Отправить своё задание
-
-Создайте файл задания в UTF-8:
-
-```cmd
-notepad work\task.txt
-```
-
-Вставьте цель, исходные данные или нужный фрагмент кода, ограничения и ожидаемый формат ответа. Сохраните файл и выполните:
-
-```cmd
-qwen.cmd ask --input work\task.txt --output work\answer.txt --max-tokens 8192 --timeout 300
-type work\answer.txt
-```
-
-Короткий вопрос можно передать прямо в командной строке:
-
-```cmd
-qwen.cmd ask --prompt "Ответь кратко: сколько будет 17 + 25?"
-```
-
-Для программного разбора ответа добавьте `--json`: stdout будет содержать полный JSON ответа. `--output` при этом сохраняет только текст ответа. Через `--system "текст"` можно добавить системную инструкцию для конкретного запроса.
-
-Каждый вызов `ask` передаёт новый запрос с указанным текстом. История предыдущих вызовов `ask`, содержимое проекта и файлы из текущего каталога автоматически не добавляются. Если нужен предыдущий ответ или исходники, включите их в следующий файл задания. Интерактивный режим `chat` сохраняет контекст текущего разговора в памяти.
-
-## 8. Запустить из другого терминала или каталога
-
-Менять текущий каталог не обязательно. В **cmd** вызовите запускатель по абсолютному пути:
-
-```cmd
-"D:\Projects\another-project\local-qwen\qwen.cmd" models
-"D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\task.txt" --output "D:\Tasks\answer.txt"
-```
-
-В уже открытом **PowerShell**:
+В PowerShell из текущего проекта:
 
 ```powershell
-& "D:\Projects\another-project\local-qwen\qwen.cmd" models
-& "D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\task.txt" --output "D:\Tasks\answer.txt"
+& "D:\Tools\local-qwen\codex-local.cmd" exec -s workspace-write --skip-git-repo-check "Прочитай AGENTS.md и объясни структуру проекта. Не меняй файлы и не запускай git."
 ```
 
-Клиент во всех случаях читает `.env` **из папки скрипта**. Пути `--input` и `--output`, если они относительные, отсчитываются от текущего каталога терминала. Для вызова из другого каталога используйте абсолютные пути задания и ответа.
-
-Явный выбор Python без запускателя:
+Для UTF-8 задания из файла используйте в cmd:
 
 ```cmd
-"C:\Path\To\Python\python.exe" "D:\Projects\another-project\local-qwen\qwen.py" models
+D:\Tools\local-qwen\codex-local.cmd exec -s workspace-write --skip-git-repo-check - < D:\Tasks\task.txt
 ```
 
-Или задайте в текущем cmd `set "QWEN_PYTHON=C:\Path\To\Python\python.exe"`: запускатель будет использовать этот интерпретатор. Он также умеет использовать соседнее окружение `.graph-tests-venv`, а затем `py -3` или `python` из PATH.
+Другому агенту передайте `AGENT_INSTRUCTIONS.md` и путь к запускателю. Он может выполнить ту же команду `exec` в рабочем каталоге проекта. `--skip-git-repo-check` позволяет работать вне Git-репозитория; эта опция сама не запрещает модели команды git, поэтому соответствующее ограничение задаётся в инструкциях.
 
-Настройки можно выбрать отдельно от скрипта:
+## 7. Проверки и ошибки
 
-```cmd
-qwen.cmd --env "D:\Private\qwen.env" models
-```
+Проверено 09.10.2026 на Windows с Codex CLI **0.162.0** и вашим сервером llama.cpp: ответ модели через настоящий Codex, чтение тестового файла, создание второго файла и проверка содержимого инструментом выполнения команд. Проектные исходники в этих тестах не менялись.
 
-`--env` ставится **перед** командой `models`, `login`, `status` или `ask`. Относительный `QWEN_TOKEN_FILE` разрешается рядом с выбранным `.env`. Уже заданные переменные окружения `QWEN_*` имеют приоритет над одноимёнными полями `.env`; для диагностики используйте `status`.
-
-## 9. Подключить другого агента
-
-Другому агенту нужен доступ к этой папке, Python и возможность запускать команды. Дайте ему файл `AGENT_INSTRUCTIONS.md` или поместите следующий текст в инструкции своего проекта:
-
-```text
-Для задач через локальную Qwen используй клиент <абсолютный путь>/local-qwen/qwen.py.
-Настройки и авторизация находятся в соседнем .env; содержимое секретов не выводи.
-Проверь подключение командами status и models.
-Создай UTF-8 файл с заданием и выбранным контекстом проекта.
-Запусти ask --input <абсолютный файл задания> --output <абсолютный файл ответа>.
-Прочитай результат, проверь и примени изменения по правилам проекта.
-Для каждого агента используй отдельные файлы заданий и ответов.
-```
-
-Например, агент в Windows может выполнить:
-
-```cmd
-"D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\agent-1-task.txt" --output "D:\Tasks\agent-1-answer.txt" --max-tokens 8192
-```
-
-Агент под другой учётной записью Windows выполняет свой `login` или использует разрешённый ему API key. Агент внутри контейнера, WSL или на другом компьютере использует пути и Python **своей среды**, а также должен видеть сервер по сети. Windows DPAPI-сессию для этих сред перенести нельзя; используйте вариант A или новый вход.
-
-Этот клиент позволяет агенту обращаться к Qwen как к отдельной модели. Он не переключает основную модель самого агента и не передаёт Qwen инструменты доступа к вашим файлам автоматически.
-
-## 10. Перенести в другой проект или на другой компьютер
-
-| Куда переносим | Что копировать | Что сделать после копирования |
-| --- | --- | --- |
-| Другой проект, тот же компьютер и пользователь Windows | Всю папку, включая `.env` и `.session.token` | Запустить `qwen.cmd models`; новый вход обычно не требуется |
-| Другой компьютер или пользователь Windows, сессия от login | Папку со скриптами и `.env`; прежняя сессия там не расшифруется | Установить Python, проверить сеть, выполнить новый `login`, затем `models` |
-| Другой компьютер, API key в .env | Папку и рабочий `.env` по защищённому каналу | Установить Python, проверить сеть, выполнить `models` |
-| Чистая установка без передачи секретов | `local-qwen-portable.zip` | Распаковать, создать `.env`, настроить свою авторизацию, выполнить тест |
-
-После копирования пути внутри `.env` менять не надо, если `QWEN_TOKEN_FILE=.session.token` и адрес сервера прежний. При смене сервера измените `QWEN_BASE_URL`, выполните новый вход и уточните `QWEN_MODEL`.
-
-Для Linux/macOS используется тот же `qwen.py`, `.env.example` и `.env`; `qwen.cmd` не нужен:
-
-```sh
-cd /path/to/local-qwen
-cp .env.example .env
-# Заполните .env выбранным способом авторизации.
-python3 qwen.py login
-python3 qwen.py models
-python3 qwen.py ask --input examples/task.txt --output work/answer.txt
-```
-
-При API key команду `login` пропустите. Установка и перенос проверены на Windows; запуск Linux/macOS в этой работе не проверялся.
-
-## 11. Ошибки и что делать
-
-| Сообщение или ситуация | Действие |
+| Ситуация | Что сделать |
 | --- | --- |
-| Python not found | Установить Python, открыть новый терминал или задать `QWEN_PYTHON` |
-| QWEN_BASE_URL is missing | Создать `.env` рядом с `qwen.py` или указать `--env` |
-| Authorization missing | Заполнить API key или выполнить `login` |
-| HTTP 401 | Проверить API key; для сессии выполнить новый `login`; при входе проверить email/пароль |
-| HTTP 403 | Проверить права аккаунта, разрешение API keys и ограничения маршрутов; клиенту нужны `/api/models` и `/api/chat/completions` |
-| Cannot decrypt session | Выполнить `login` под текущим пользователем на текущем компьютере |
-| Session belongs to a different server | Выполнить `login` после изменения `QWEN_BASE_URL` |
-| Cannot reach Open WebUI или timeout | Открыть адрес в браузере, проверить LAN/VPN, порт 3000 и работу сервера; при долгом ответе увеличить `--timeout` |
-| Модель не найдена или HTTP 400/404/500 | Выполнить `models`, проверить точный id и журнал сервера |
-| No answer text returned | Проверить модель и увеличить `--max-tokens`, если лимит исчерпан до текстового ответа |
-| Из другого каталога не найден файл задания | Указать абсолютные `--input` и `--output` |
-| Настройки неожиданно отличаются | Проверить путь `.env` через `status` и переопределения `QWEN_*` в окружении |
+| Codex CLI not found | Установить `npm install -g @openai/codex` и открыть новый терминал |
+| Python 3.11+ not found | Установить подходящий Python или задать `QWEN_PYTHON` полным путём к `python.exe` |
+| Local Qwen request failed / timeout | Проверить сеть, порт 8080 и работу llama.cpp на сервере |
+| При запуске появился выбор облачных моделей | Проверить, что запущен именно `codex-local.cmd`, а не `codex` или глобальный `qwen.cmd` |
+| Команды отклонены в режиме read-only | Выбрать `workspace-write`; для `exec` явно добавить `-s workspace-write` |
+| После обновления Codex ошибка каталога или API | Проверить совместимость новой версии; текущая проверенная версия — 0.162.0 |
 
-## 12. Проверки и протокол
+Ручной выбор Python в cmd:
 
-В режиме `QWEN_API_STYLE=openwebui` клиент использует `POST /api/v1/auths/signin` для входа, `GET /api/models` для списка моделей и `POST /api/chat/completions` для запроса. Авторизация передаётся как Bearer token. [Описание API Open WebUI](https://docs.openwebui.com/reference/api-endpoints/).
+```cmd
+set "QWEN_PYTHON=C:\Path\To\Python\python.exe"
+D:\Tools\local-qwen\codex-local.cmd
+```
 
-В режиме `QWEN_API_STYLE=openai` к базовому URL с `/v1` добавляются `/models` и `/chat/completions`. При `QWEN_AUTH=none` заголовок авторизации не отправляется; команда `login` в этом режиме не используется.
-
-Файл `.env` не требует отдельного пакета: чтение реализовано в клиенте. По умолчанию запросы к локальному серверу идут без системного HTTP-прокси; `QWEN_USE_PROXY=true` включает его при необходимости.
-
-Актуальность: 09.10.2026. Проверены настройки из `.env`, запуск из другого каталога, копирование папки в путь с пробелами, использование сессии и Bearer token через `QWEN_API_KEY`, получение списка моделей и тестового ответа.
+В Linux/macOS возможен запуск `python3 /path/to/local-qwen/codex_local.py` с установленным `codex`, но эта среда здесь не проверялась; Windows-настройку sandbox при переносе следует пересмотреть.
 
 
 ## Файлы для установки со страницы Wiki
 
-Создайте папку `local-qwen`. Сохраните блоки ниже в UTF-8 под указанными именами; для файлов с точкой в начале имени выберите в редакторе «Все файлы», чтобы не появился суффикс `.txt`. В подпапке `examples` сохраните `task.txt`. Как `README.md` можно сохранить руководство выше; отдельный пакет Python не требуется. `.env` создаётся из `.env.example` по шагу 4; `.session.token` создаётся командой `login` и вручную не заполняется.
+Создайте папку `local-qwen` и подпапку `codex-home`. Для запуска настоящего Codex с локальной Qwen сохраните первые четыре блока в UTF-8 под указанными именами. Сохраните руководство выше как `README.md`. Остальные блоки предоставляют дополнительный обычный чат-клиент; `.env` и вход через Open WebUI для Codex не нужны. Для имён с точкой выберите в редакторе «Все файлы», чтобы не появился суффикс `.txt`.
+
+### codex-local.cmd
+
+<details>
+<summary>Показать полный файл codex-local.cmd</summary>
+
+```bat
+@echo off
+setlocal
+if not exist "%~dp0codex-home\config.toml" (
+  echo Missing codex-home\config.toml beside this launcher. 1>&2
+  exit /b 1
+)
+if defined QWEN_PYTHON goto custom_python
+if exist "%~dp0..\.graph-tests-venv\Scripts\python.exe" goto project_python
+where py >nul 2>nul
+if not errorlevel 1 goto python_launcher
+where python >nul 2>nul
+if not errorlevel 1 goto system_python
+echo Python 3.11+ not found. Install Python or set QWEN_PYTHON. 1>&2
+exit /b 1
+:custom_python
+"%QWEN_PYTHON%" "%~dp0codex_local.py" %*
+exit /b %errorlevel%
+:project_python
+"%~dp0..\.graph-tests-venv\Scripts\python.exe" "%~dp0codex_local.py" %*
+exit /b %errorlevel%
+:python_launcher
+py -3 "%~dp0codex_local.py" %*
+exit /b %errorlevel%
+:system_python
+python "%~dp0codex_local.py" %*
+exit /b %errorlevel%
+```
+
+</details>
+
+### codex_local.py
+
+<details>
+<summary>Показать полный файл codex_local.py</summary>
+
+```python
+"""Start the real Codex CLI with a local Responses compatibility adapter."""
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import threading
+import urllib.error
+import urllib.parse
+import urllib.request
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+ROOT = Path(__file__).resolve().parent
+
+def normalize(payload):
+    instructions = []
+    if payload.get('instructions'):
+        instructions.append(payload.pop('instructions'))
+    remaining = []
+    for item in payload.get('input', []):
+        if item.get('role') in ('system', 'developer'):
+            content = item.get('content', '')
+            if isinstance(content, list):
+                instructions.extend(part.get('text', '') for part in content)
+            else:
+                instructions.append(content)
+        else:
+            remaining.append(item)
+    if instructions:
+        remaining.insert(0, {'type': 'message', 'role': 'system', 'content': [{'type': 'input_text', 'text': '\n\n'.join(instructions)}]})
+    payload['input'] = remaining
+    return payload
+
+def main():
+    if sys.version_info < (3, 11):
+        raise RuntimeError('Codex local launcher requires Python 3.11+ (tomllib).')
+    import tomllib
+    home = ROOT / 'codex-home'
+    config = tomllib.loads((home / 'config.toml').read_text(encoding='utf-8-sig'))
+    provider_id = config['model_provider']
+    provider = config['model_providers'][provider_id]
+    backend = provider['base_url'].rstrip('/')
+    parsed = urllib.parse.urlsplit(backend)
+    if parsed.hostname != '172.30.30.100' or parsed.port != 8080 or parsed.scheme != 'http':
+        raise RuntimeError('This launcher is configured for local Qwen at http://172.30.30.100:8080/v1; check codex-home/config.toml.')
+    codex = shutil.which('codex.cmd' if os.name == 'nt' else 'codex')
+    if not codex:
+        raise RuntimeError('Codex CLI not found. Install with npm install -g @openai/codex.')
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    class Handler(BaseHTTPRequestHandler):
+        protocol_version = 'HTTP/1.1'
+        def log_message(self, *args):
+            pass
+        def do_POST(self):
+            if self.path.split('?', 1)[0] != '/v1/responses':
+                self.send_error(404, 'Only local Responses inference is supported')
+                return
+            try:
+                raw = self.rfile.read(int(self.headers.get('Content-Length', 0)))
+                if self.headers.get('Content-Encoding') not in (None, '', 'identity'):
+                    self.send_error(415, 'Compressed request not supported by local adapter')
+                    return
+                payload = normalize(json.loads(raw))
+                if payload.get('model') != config['model']:
+                    self.send_error(400, 'This launcher only supports the configured local Qwen model')
+                    return
+                body = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+                req = urllib.request.Request(backend + '/responses', data=body, headers={'Content-Type': 'application/json', 'Accept': self.headers.get('Accept', 'text/event-stream')})
+                try:
+                    response = opener.open(req, timeout=300)
+                except urllib.error.HTTPError as error:
+                    response = error
+                with response:
+                    self.send_response(response.code)
+                    self.send_header('Content-Type', response.headers.get('Content-Type', 'application/json'))
+                    self.send_header('Connection', 'close')
+                    self.end_headers()
+                    while True:
+                        chunk = response.readline()
+                        if not chunk:
+                            break
+                        self.wfile.write(chunk)
+                        self.wfile.flush()
+                    self.close_connection = True
+            except (BrokenPipeError, ConnectionResetError):
+                pass
+            except (OSError, ValueError, KeyError) as error:
+                body = json.dumps({'error': {'message': 'Local Qwen request failed: ' + str(error), 'type': 'local_backend_error'}}).encode('utf-8')
+                try:
+                    self.send_response(502)
+                    self.send_header('Content-Type', 'application/json')
+                    self.send_header('Content-Length', str(len(body)))
+                    self.end_headers()
+                    self.wfile.write(body)
+                except OSError:
+                    pass
+
+    server = ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+    server.daemon_threads = True
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    env = dict(os.environ)
+    env['CODEX_HOME'] = str(home)
+    for name in ('OPENAI_API_KEY', 'CODEX_API_KEY', 'OPENAI_BASE_URL'):
+        env.pop(name, None)
+    env['NO_PROXY'] = '127.0.0.1,localhost,172.30.30.100'
+    args = ['--no-daemon', '-c', f'model_providers.{provider_id}.base_url=http://127.0.0.1:{server.server_port}/v1',
+            '-c', f'model_provider={provider_id}', '-c', f'model={config["model"]}',
+            '-c', f'model_catalog_json={home / "models.json"}'] + sys.argv[1:]
+    command = [os.environ['COMSPEC'], '/d', '/c', codex, *args] if os.name == 'nt' else [codex, *args]
+    print('Codex CLI → локальная Qwen', flush=True)
+    print(f"Модель: {config['model']}", flush=True)
+    print(f'Сервер модели: {backend}; адаптер: 127.0.0.1:{server.server_port}', flush=True)
+    try:
+        result = subprocess.run(command, env=env)
+        return result.returncode
+    finally:
+        server.shutdown()
+        server.server_close()
+
+if __name__ == '__main__':
+    sys.stdout.reconfigure(encoding='utf-8')
+    try:
+        sys.exit(main())
+    except (RuntimeError, OSError, ValueError, KeyError) as error:
+        print(f'Codex local: {error}', file=sys.stderr)
+        sys.exit(1)
+```
+
+</details>
+
+### codex-home/config.toml
+
+<details>
+<summary>Показать полный файл codex-home/config.toml</summary>
+
+```toml
+model = "/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf"
+model_provider = "local_qwen"
+model_context_window = 262144
+web_search = "disabled"
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+
+[windows]
+sandbox = "unelevated"
+
+[model_providers.local_qwen]
+name = "Local Qwen via llama.cpp"
+base_url = "http://172.30.30.100:8080/v1"
+wire_api = "responses"
+requires_openai_auth = false
+supports_websockets = false
+```
+
+</details>
+
+### codex-home/models.json
+
+<details>
+<summary>Показать полный файл codex-home/models.json</summary>
+
+```json
+{
+  "models": [
+    {
+      "slug": "/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf",
+      "display_name": "Local Qwen3.8-35B-A3B-Q4_K_M",
+      "description": "Local Qwen on 172.30.30.100:8080; no OpenAI inference.",
+      "default_reasoning_level": "medium",
+      "supported_reasoning_levels": [],
+      "shell_type": "unified_exec",
+      "visibility": "list",
+      "supported_in_api": true,
+      "priority": 0,
+      "additional_speed_tiers": [],
+      "service_tiers": [],
+      "available_access_programs": {
+        "cyber": [
+          "standard"
+        ]
+      },
+      "availability_nux": null,
+      "upgrade": null,
+      "model_messages": null,
+      "include_skills_usage_instructions": false,
+      "include_plugin_usage_instructions": false,
+      "include_apps_usage_instructions": false,
+      "default_reasoning_summary": "none",
+      "support_verbosity": false,
+      "default_verbosity": "low",
+      "apply_patch_tool_type": "freeform",
+      "web_search_tool_type": "text_and_image",
+      "truncation_policy": {
+        "mode": "tokens",
+        "limit": 10000
+      },
+      "supports_image_detail_original": false,
+      "context_window": 262144,
+      "max_context_window": 262144,
+      "comp_hash": null,
+      "effective_context_window_percent": 95,
+      "experimental_supported_tools": [],
+      "input_modalities": [
+        "text"
+      ],
+      "supports_search_tool": false,
+      "supports_experimental_context": false,
+      "use_responses_lite": false,
+      "supports_reasoning_effort_updates": false,
+      "node_repl_auto_review_required": true,
+      "node_repl_disabled": false,
+      "tool_mode": null,
+      "multi_agent_version": null,
+      "multi_agent_reasoning_effort": null,
+      "base_instructions": "You are a coding agent running in Codex CLI with a local Qwen model. Answer in Russian unless the user requests another language. Complete authorized tasks using tools. Read and follow AGENTS.md in the working project. Inspect files before editing and verify results. Never claim to have run a command or changed a file without actually using a tool. On Windows always call exec_command with shell C:\\Windows\\System32\\cmd.exe and login false. Never launch PowerShell directly; follow the project hidden PowerShell wrapper if required. Do not run git commands or create agents unless the user explicitly asks. Do not reveal passwords or tokens. Keep replies concise, explain results and material limitations."
+    }
+  ]
+}
+```
+
+</details>
 
 ### qwen.py
 
@@ -782,6 +830,9 @@ QWEN_USE_PROXY=false
 *.dpapi
 __pycache__/
 work/
+codex-home/*
+!codex-home/config.toml
+!codex-home/models.json
 ```
 
 </details>
@@ -793,6 +844,16 @@ work/
 
 ```markdown
 # Работа агента с локальной Qwen
+
+## Основной запуск: настоящий Codex CLI
+
+Пользователю нужен Codex CLI, работающий на локальной модели Qwen и использующий свои инструменты доступа к проекту. Запускай `<абсолютный путь к папке>\codex-local.cmd` в рабочем каталоге нужного проекта. В PowerShell: `& "<абсолютный путь к папке>\codex-local.cmd"`. Для отдельного задания: `codex-local.cmd exec -s workspace-write --skip-git-repo-check "<задание>"`. Для файла UTF-8 в cmd: `codex-local.cmd exec -s workspace-write --skip-git-repo-check - < "<файл задания>"`.
+
+Этот запуск использует отдельный CODEX_HOME в `codex-home`, каталог только с Qwen и локальный адаптер к `http://172.30.30.100:8080/v1/responses`. Модель: `/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf`. API key и вход OpenAI/Open WebUI не нужны. `.env` относится к дополнительному клиенту, а настройки Codex — к `codex-home/config.toml`. Не переключай запуск на облачные модели, Qwen Code или обычный текстовый клиент, если пользователь просит Codex.
+
+Установленные на компьютере `codex` и `qwen.cmd` без полного пути могут запускать другие конфигурации. Используй полный путь именно к `codex-local.cmd`. Соблюдай AGENTS.md рабочего проекта. Не запускай PowerShell напрямую, не выполняй git и не создавай агентов без явного задания пользователя. Проверь результат локальной модели; не выдавай ответ текущего облачного агента за ответ Qwen. Этот запуск создаёт отдельный процесс Codex и не переключает модель уже открытой сессии.
+
+## Дополнительный обычный чат-клиент
 
 Для человека, которому нужен обычный чат в терминале, запускай `local-qwen.cmd` по абсолютному пути или `./local-qwen.cmd` в PowerShell. Имя `qwen.cmd` совпадает с глобальным Qwen Code, поэтому вызов без пути в PowerShell может открыть другую программу. Локальный запускатель подключается к прямому серверу по `.env.direct.example`, показывает сервер и модель, затем `Вы>` и сохраняет контекст до выхода `/exit`. Не предлагай человеку повторять `ask --prompt` для каждого сообщения, если ему нужен разговор.
 
@@ -808,6 +869,371 @@ work/
 
 При отсутствии авторизации используй настроенный API key или попроси владельца выполнить `login` в терминале. На новом компьютере или под другим пользователем Windows зашифрованная сессия требует нового `login`; API key из `.env` не привязан к Windows. Неполадки сети/авторизации сообщай явно; не выдавай свой ответ за результат Qwen.
 ```
+
+</details>
+
+### CHAT_CLIENT.md
+
+<details>
+<summary>Показать полный файл CHAT_CLIENT.md</summary>
+
+````markdown
+# Дополнительный чат-клиент Qwen и Open WebUI
+
+Эта папка содержит готовый клиент к Qwen через Open WebUI. Её можно целиком скопировать в другой проект. Клиент читает `.env` рядом с собой, поэтому работает из любого текущего каталога. Для нового компьютера нужны Python, доступ к серверу и собственная настройка авторизации.
+
+Клиент вызывает модель на сервере `http://172.30.30.100:3000`. Он не устанавливает модель на новый компьютер: GGUF-файл и сервер остаются на прежнем сервере. Новый компьютер должен иметь доступ к этому адресу через локальную сеть или VPN.
+
+## Обычный чат в терминале
+
+Чтобы просто общаться с Qwen, откройте cmd и выполните:
+
+```cmd
+cd /d D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
+local-qwen.cmd
+```
+
+Появится приглашение `Вы>`. Введите сообщение и нажмите Enter. После ответа появится следующее приглашение: продолжайте разговор, повторно запускать программу не нужно. Предыдущие сообщения и ответы передаются модели как контекст текущего разговора.
+
+```text
+Вы> Привет, помоги разобраться с запросом 1С.
+Qwen> ...
+Вы> А теперь объясни подробнее последний пункт.
+Qwen> ...
+Вы> /exit
+```
+
+`local-qwen.cmd` запускает чат через прямой сервер `172.30.30.100:8080`. Настройки этого запуска находятся в `.env.direct.example` рядом со скриптом; ключ и вход не нужны. В начале отображаются адрес и точный идентификатор выбранной модели. После копирования папки в другой проект перейдите в её новое расположение и выполните ту же команду `local-qwen.cmd`.
+
+В PowerShell из папки клиента запустите `./local-qwen.cmd`. В этой среде текущий каталог не ищется автоматически: команда `qwen.cmd` без `./` может вызвать установленный глобально Qwen Code с собственными настройками. Надёжный запуск из любого каталога PowerShell:
+
+```powershell
+& "D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen\local-qwen.cmd"
+```
+
+Для чата с вашими настройками `.env` используйте `./qwen.cmd chat`; для другого файла настроек — `./qwen.cmd --env "путь-к-настройкам.env" chat`.
+
+Команды внутри чата: `/exit` — закончить, `/clear` — начать новый разговор, `/help` — помощь. Для вставки нескольких строк введите `/multi`, затем текст; завершите ввод отдельной строкой с одной точкой `.`. Ответ появляется после завершения генерации. История хранится в памяти до выхода и не записывается в файлы. Для длинного разговора можно начать заново через `/clear`, когда контекст становится слишком большим.
+
+## Прямое подключение к llama.cpp без API key
+
+На нашем сервере доступны два подключения: Open WebUI на порту `3000` с авторизацией и llama.cpp на порту `8080` с OpenAI-совместимым API. 09.10.2026 прямой запрос к `http://172.30.30.100:8080/v1/chat/completions` принят без заголовка Authorization и вернул ответ Qwen. Для этого подключения получать ключ Open WebUI не требуется.
+
+Из папки клиента можно сразу выполнить:
+
+```cmd
+qwen.cmd --env .env.direct.example models
+qwen.cmd --env .env.direct.example ask --input examples\task.txt
+```
+
+Чтобы сделать прямое подключение основным, сохраните текущий `.env`, если он нужен, и скопируйте `.env.direct.example` в `.env`. Далее выполняйте обычные `qwen.cmd models` и `qwen.cmd ask ...` без `--env` и без `login`. Для этого режима нужны значения:
+
+```dotenv
+QWEN_API_STYLE=openai
+QWEN_BASE_URL=http://172.30.30.100:8080/v1
+QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
+QWEN_AUTH=none
+```
+
+`QWEN_AUTH=none` отключает передачу ключа и чтение файла сессии. Если авторизация включена на самом сервере llama.cpp, задайте `QWEN_AUTH=auto` и его реальный ключ в `QWEN_API_KEY`; ключ Open WebUI относится к другому сервису. [Документация llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+
+Другие программы могут использовать OpenAI SDK напрямую. Для отдельного Python-скрипта установите пакет командой `python -m pip install openai`, затем сохраните и запустите:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://172.30.30.100:8080/v1",
+    api_key="not-needed",
+)
+response = client.chat.completions.create(
+    model="/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf",
+    messages=[{"role": "user", "content": "Сколько будет 17 + 25?"}],
+)
+print(response.choices[0].message.content)
+```
+
+`not-needed` здесь — непустая заглушка для SDK. На проверенном прямом сервере ключ не проверяется. Основной переносимый клиент `qwen.py` по-прежнему работает без установки пакета `openai`.
+
+Шаги ниже описывают подключение через Open WebUI; для прямого режима используйте шаблон `.env.direct.example` вместо `.env.example` и пропустите раздел авторизации.
+
+## 1. Быстрый запуск на уже настроенном компьютере
+
+Сейчас папка находится здесь:
+
+```text
+D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
+```
+
+В ней уже есть настроенный `.env` и зашифрованная сессия. Под тем же пользователем Windows повторный вход пока не нужен. Откройте **cmd** или вкладку «Командная строка» Windows Terminal и выполните:
+
+```cmd
+cd /d D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
+qwen.cmd status
+qwen.cmd models
+qwen.cmd ask --input examples\task.txt --output work\answer.txt
+type work\answer.txt
+```
+
+`status` показывает выбранный `.env`, адрес, модель и способ авторизации без секретов. Эта команда не обращается к серверу. `models` проверяет сеть и авторизацию; в ответе должен быть `id` модели. Последние команды отправляют тестовое задание и читают ответ: «Подключение Qwen работает. 17 + 25 = 42.»
+
+Следующие разделы объясняют установку с нуля и перенос.
+
+## 2. Что установить на новом компьютере
+
+Нужен **Python 3.10 или новее**. Если команда `py -3 --version` или `python --version` уже показывает подходящую версию, установка не требуется. В текущем проекте используется существующий `.graph-tests-venv`; в новом проекте создавать такой каталог не нужно.
+
+Для Windows установите Python с [официальной страницы](https://www.python.org/downloads/windows/), откройте новый терминал после установки и проверьте:
+
+```cmd
+py -3 --version
+```
+
+Если Python доступен только командой `python`, проверьте `python --version`. Запускатель умеет использовать оба варианта.
+
+`pip install`, виртуальное окружение, OpenAI SDK, Ollama и загрузка весов на клиентский компьютер не нужны. Скрипт использует только стандартную библиотеку Python.
+
+## 3. Куда поместить файлы
+
+Скопируйте **всю папку** `local-qwen` в корень нужного проекта, например:
+
+```text
+D:\Projects\another-project\local-qwen\
+    qwen.py                 клиент
+    qwen.cmd                запускатель для Windows
+    local-qwen.cmd          отдельное имя для локального чата, без конфликта с Qwen Code
+    .env.example            шаблон настроек без секретов
+    .env.direct.example     прямое подключение на порт 8080 без ключа
+    .env                    ваши рабочие настройки
+    .session.token          создаётся командой login
+    .gitignore              исключает секреты и рабочие задания
+    README.md               эта инструкция
+    AGENT_INSTRUCTIONS.md   инструкции для другого агента
+    examples\task.txt       тестовое задание
+    work\                   задания и ответы, создаётся при работе
+```
+
+Для чистой установки можно распаковать подготовленный `local-qwen-portable.zip` в выбранный каталог. Архив содержит скрипты, шаблон и инструкции; рабочих секретов и сессии в нём нет.
+
+Если у вас только страница Wiki, исходники необходимых файлов приведены в разделе «Файлы для установки со страницы Wiki» внизу страницы. Сохраните каждый блок под указанным именем в одну папку; установите Python и продолжайте со следующего шага.
+
+## 4. Создать и заполнить .env
+
+На новом компьютере откройте cmd в папке клиента:
+
+```cmd
+cd /d D:\Projects\another-project\local-qwen
+if not exist .env copy .env.example .env
+notepad .env
+```
+
+Файл должен называться **`.env`**, а не `.env.txt`. Его расположение — рядом с `qwen.py`. Содержимое для нашего сервера:
+
+```dotenv
+QWEN_BASE_URL=http://172.30.30.100:3000
+QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
+QWEN_API_KEY=
+QWEN_EMAIL=
+QWEN_PASSWORD=
+QWEN_TOKEN_FILE=.session.token
+QWEN_TIMEOUT=180
+QWEN_MAX_TOKENS=4096
+QWEN_USE_PROXY=false
+```
+
+Адрес указывается без `/api` и `/chat/completions`: клиент добавляет пути сам. `QWEN_MODEL` — точный **API id**, а не краткое название в интерфейсе. Значения с пробелами можно заключать в одинарные или двойные кавычки. Подстановка переменных и комментарии в конце строки не поддерживаются; комментарий должен занимать отдельную строку с `#`.
+
+Настройте **один** способ авторизации из следующего раздела.
+
+## 5. Авторизация
+
+### Вариант A — API key в .env для агентов и переноса
+
+1. Откройте Open WebUI в браузере и войдите в свою учётную запись.
+2. Откройте **Settings → Account → API keys**, раскройте **Show** рядом с Secrets и скопируйте существующий ключ; если ключа ещё нет, создайте его.
+3. В `.env` заполните `QWEN_API_KEY=ваш_ключ`. Поля `QWEN_EMAIL` и `QWEN_PASSWORD` оставьте пустыми.
+4. Сохраните файл и выполните `qwen.cmd models`. Команда `login` для этого варианта не нужна.
+
+Если API keys отсутствует, администратор проверяет **Settings → Admin → Authentication → API Keys** и разрешение API Keys для вашей группы. Создание нового ключа заменяет предыдущий ключ того же аккаунта — для уже работающего подключения используйте имеющийся. [Настройка API keys Open WebUI](https://docs.openwebui.com/features/authentication-access/api-keys/).
+
+Ключ в `.env` читается клиентом автоматически; отдельно «активировать» или импортировать `.env` в терминале не требуется. Этот способ подходит для другого агента без интерактивного ввода и для нового компьютера. `.env` с ключом является секретным файлом; `.gitignore` в папке исключает его из отслеживания, но не шифрует файл.
+
+### Вариант B — вход с паролем в терминале
+
+Если API key не настроен, оставьте `QWEN_API_KEY` пустым и выполните:
+
+```cmd
+qwen.cmd login
+```
+
+Введите email, затем пароль при запросе. При вводе пароль не отображается и в файлы не записывается. После успешного входа появится `.session.token`; затем выполните:
+
+```cmd
+qwen.cmd models
+```
+
+Под Windows `.session.token` зашифрован DPAPI и привязан к пользователю Windows на этом компьютере. Другой терминал и другой агент под тем же пользователем могут использовать его сразу. На другом компьютере или под другой учётной записью Windows снова выполните `login`. На Linux/macOS сессия записывается как секретный файл с правами `0600`.
+
+### Вариант C — email и пароль в .env для входа без диалога
+
+Для среды, где невозможно ответить на приглашение, можно заполнить:
+
+```dotenv
+QWEN_API_KEY=
+QWEN_EMAIL=your-account@example.org
+QWEN_PASSWORD=your-password
+```
+
+Затем выполните `qwen.cmd login` и `qwen.cmd models`. Команда `login` прочитает email и пароль из `.env` и сохранит сессию. Команды `ask` и `models` сами не выполняют вход; после истечения сессии надо снова запустить `login`.
+
+Пароль в таком `.env` хранится открытым текстом. После входа можно очистить `QWEN_PASSWORD`, сохранив токен. Для постоянной автоматизации удобнее вариант A.
+
+**Приоритет авторизации:** непустой `QWEN_API_KEY` используется первым; иначе используется `.session.token`. Если ключ неверный, `login` не исправит вызовы, пока вы не замените или не очистите `QWEN_API_KEY`.
+
+## 6. Проверить подключение
+
+```cmd
+qwen.cmd status
+qwen.cmd models
+qwen.cmd ask --input examples\task.txt --output work\answer.txt
+```
+
+Если нужная модель имеет другой `id`, скопируйте значение из вывода `models` в `QWEN_MODEL` в `.env`. Повторите запрос. Все команды при успехе завершаются с кодом `0`, при ошибке — с ненулевым кодом и сообщением в stderr.
+
+## 7. Отправить своё задание
+
+Создайте файл задания в UTF-8:
+
+```cmd
+notepad work\task.txt
+```
+
+Вставьте цель, исходные данные или нужный фрагмент кода, ограничения и ожидаемый формат ответа. Сохраните файл и выполните:
+
+```cmd
+qwen.cmd ask --input work\task.txt --output work\answer.txt --max-tokens 8192 --timeout 300
+type work\answer.txt
+```
+
+Короткий вопрос можно передать прямо в командной строке:
+
+```cmd
+qwen.cmd ask --prompt "Ответь кратко: сколько будет 17 + 25?"
+```
+
+Для программного разбора ответа добавьте `--json`: stdout будет содержать полный JSON ответа. `--output` при этом сохраняет только текст ответа. Через `--system "текст"` можно добавить системную инструкцию для конкретного запроса.
+
+Каждый вызов `ask` передаёт новый запрос с указанным текстом. История предыдущих вызовов `ask`, содержимое проекта и файлы из текущего каталога автоматически не добавляются. Если нужен предыдущий ответ или исходники, включите их в следующий файл задания. Интерактивный режим `chat` сохраняет контекст текущего разговора в памяти.
+
+## 8. Запустить из другого терминала или каталога
+
+Менять текущий каталог не обязательно. В **cmd** вызовите запускатель по абсолютному пути:
+
+```cmd
+"D:\Projects\another-project\local-qwen\qwen.cmd" models
+"D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\task.txt" --output "D:\Tasks\answer.txt"
+```
+
+В уже открытом **PowerShell**:
+
+```powershell
+& "D:\Projects\another-project\local-qwen\qwen.cmd" models
+& "D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\task.txt" --output "D:\Tasks\answer.txt"
+```
+
+Клиент во всех случаях читает `.env` **из папки скрипта**. Пути `--input` и `--output`, если они относительные, отсчитываются от текущего каталога терминала. Для вызова из другого каталога используйте абсолютные пути задания и ответа.
+
+Явный выбор Python без запускателя:
+
+```cmd
+"C:\Path\To\Python\python.exe" "D:\Projects\another-project\local-qwen\qwen.py" models
+```
+
+Или задайте в текущем cmd `set "QWEN_PYTHON=C:\Path\To\Python\python.exe"`: запускатель будет использовать этот интерпретатор. Он также умеет использовать соседнее окружение `.graph-tests-venv`, а затем `py -3` или `python` из PATH.
+
+Настройки можно выбрать отдельно от скрипта:
+
+```cmd
+qwen.cmd --env "D:\Private\qwen.env" models
+```
+
+`--env` ставится **перед** командой `models`, `login`, `status` или `ask`. Относительный `QWEN_TOKEN_FILE` разрешается рядом с выбранным `.env`. Уже заданные переменные окружения `QWEN_*` имеют приоритет над одноимёнными полями `.env`; для диагностики используйте `status`.
+
+## 9. Подключить другого агента
+
+Другому агенту нужен доступ к этой папке, Python и возможность запускать команды. Дайте ему файл `AGENT_INSTRUCTIONS.md` или поместите следующий текст в инструкции своего проекта:
+
+```text
+Для задач через локальную Qwen используй клиент <абсолютный путь>/local-qwen/qwen.py.
+Настройки и авторизация находятся в соседнем .env; содержимое секретов не выводи.
+Проверь подключение командами status и models.
+Создай UTF-8 файл с заданием и выбранным контекстом проекта.
+Запусти ask --input <абсолютный файл задания> --output <абсолютный файл ответа>.
+Прочитай результат, проверь и примени изменения по правилам проекта.
+Для каждого агента используй отдельные файлы заданий и ответов.
+```
+
+Например, агент в Windows может выполнить:
+
+```cmd
+"D:\Projects\another-project\local-qwen\qwen.cmd" ask --input "D:\Tasks\agent-1-task.txt" --output "D:\Tasks\agent-1-answer.txt" --max-tokens 8192
+```
+
+Агент под другой учётной записью Windows выполняет свой `login` или использует разрешённый ему API key. Агент внутри контейнера, WSL или на другом компьютере использует пути и Python **своей среды**, а также должен видеть сервер по сети. Windows DPAPI-сессию для этих сред перенести нельзя; используйте вариант A или новый вход.
+
+Этот клиент позволяет агенту обращаться к Qwen как к отдельной модели. Он не переключает основную модель самого агента и не передаёт Qwen инструменты доступа к вашим файлам автоматически.
+
+## 10. Перенести в другой проект или на другой компьютер
+
+| Куда переносим | Что копировать | Что сделать после копирования |
+| --- | --- | --- |
+| Другой проект, тот же компьютер и пользователь Windows | Всю папку, включая `.env` и `.session.token` | Запустить `qwen.cmd models`; новый вход обычно не требуется |
+| Другой компьютер или пользователь Windows, сессия от login | Папку со скриптами и `.env`; прежняя сессия там не расшифруется | Установить Python, проверить сеть, выполнить новый `login`, затем `models` |
+| Другой компьютер, API key в .env | Папку и рабочий `.env` по защищённому каналу | Установить Python, проверить сеть, выполнить `models` |
+| Чистая установка без передачи секретов | `local-qwen-portable.zip` | Распаковать, создать `.env`, настроить свою авторизацию, выполнить тест |
+
+После копирования пути внутри `.env` менять не надо, если `QWEN_TOKEN_FILE=.session.token` и адрес сервера прежний. При смене сервера измените `QWEN_BASE_URL`, выполните новый вход и уточните `QWEN_MODEL`.
+
+Для Linux/macOS используется тот же `qwen.py`, `.env.example` и `.env`; `qwen.cmd` не нужен:
+
+```sh
+cd /path/to/local-qwen
+cp .env.example .env
+# Заполните .env выбранным способом авторизации.
+python3 qwen.py login
+python3 qwen.py models
+python3 qwen.py ask --input examples/task.txt --output work/answer.txt
+```
+
+При API key команду `login` пропустите. Установка и перенос проверены на Windows; запуск Linux/macOS в этой работе не проверялся.
+
+## 11. Ошибки и что делать
+
+| Сообщение или ситуация | Действие |
+| --- | --- |
+| Python not found | Установить Python, открыть новый терминал или задать `QWEN_PYTHON` |
+| QWEN_BASE_URL is missing | Создать `.env` рядом с `qwen.py` или указать `--env` |
+| Authorization missing | Заполнить API key или выполнить `login` |
+| HTTP 401 | Проверить API key; для сессии выполнить новый `login`; при входе проверить email/пароль |
+| HTTP 403 | Проверить права аккаунта, разрешение API keys и ограничения маршрутов; клиенту нужны `/api/models` и `/api/chat/completions` |
+| Cannot decrypt session | Выполнить `login` под текущим пользователем на текущем компьютере |
+| Session belongs to a different server | Выполнить `login` после изменения `QWEN_BASE_URL` |
+| Cannot reach Open WebUI или timeout | Открыть адрес в браузере, проверить LAN/VPN, порт 3000 и работу сервера; при долгом ответе увеличить `--timeout` |
+| Модель не найдена или HTTP 400/404/500 | Выполнить `models`, проверить точный id и журнал сервера |
+| No answer text returned | Проверить модель и увеличить `--max-tokens`, если лимит исчерпан до текстового ответа |
+| Из другого каталога не найден файл задания | Указать абсолютные `--input` и `--output` |
+| Настройки неожиданно отличаются | Проверить путь `.env` через `status` и переопределения `QWEN_*` в окружении |
+
+## 12. Проверки и протокол
+
+В режиме `QWEN_API_STYLE=openwebui` клиент использует `POST /api/v1/auths/signin` для входа, `GET /api/models` для списка моделей и `POST /api/chat/completions` для запроса. Авторизация передаётся как Bearer token. [Описание API Open WebUI](https://docs.openwebui.com/reference/api-endpoints/).
+
+В режиме `QWEN_API_STYLE=openai` к базовому URL с `/v1` добавляются `/models` и `/chat/completions`. При `QWEN_AUTH=none` заголовок авторизации не отправляется; команда `login` в этом режиме не используется.
+
+Файл `.env` не требует отдельного пакета: чтение реализовано в клиенте. По умолчанию запросы к локальному серверу идут без системного HTTP-прокси; `QWEN_USE_PROXY=true` включает его при необходимости.
+
+Актуальность: 09.10.2026. Проверены настройки из `.env`, запуск из другого каталога, копирование папки в путь с пробелами, использование сессии и Bearer token через `QWEN_API_KEY`, получение списка моделей и тестового ответа.
+````
 
 </details>
 
