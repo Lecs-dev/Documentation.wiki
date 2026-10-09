@@ -2,6 +2,31 @@
 
 Клиент вызывает модель на сервере `http://172.30.30.100:3000`. Он не устанавливает модель на новый компьютер: GGUF-файл и сервер остаются на прежнем сервере. Новый компьютер должен иметь доступ к этому адресу через локальную сеть или VPN.
 
+## Обычный чат в терминале
+
+Чтобы просто общаться с Qwen, откройте cmd и выполните:
+
+```cmd
+cd /d D:\_projects_\1c\EMIS_all\emis_dev01\local-qwen
+qwen.cmd
+```
+
+Появится приглашение `Вы>`. Введите сообщение и нажмите Enter. После ответа появится следующее приглашение: продолжайте разговор, повторно запускать программу не нужно. Предыдущие сообщения и ответы передаются модели как контекст текущего разговора.
+
+```text
+Вы> Привет, помоги разобраться с запросом 1С.
+Qwen> ...
+Вы> А теперь объясни подробнее последний пункт.
+Qwen> ...
+Вы> /exit
+```
+
+Без аргументов `qwen.cmd` запускает чат через прямой сервер `172.30.30.100:8080`. Настройки этого запуска находятся в `.env.direct.example` рядом со скриптом; ключ и вход не нужны. После копирования папки в другой проект перейдите в её новое расположение и выполните ту же команду `qwen.cmd`.
+
+В PowerShell из папки клиента запустите `./qwen.cmd`. Для чата с вашими настройками `.env` используйте `qwen.cmd chat`; для другого файла настроек — `qwen.cmd --env "путь-к-настройкам.env" chat`.
+
+Команды внутри чата: `/exit` — закончить, `/clear` — начать новый разговор, `/help` — помощь. Для вставки нескольких строк введите `/multi`, затем текст; завершите ввод отдельной строкой с одной точкой `.`. Ответ появляется после завершения генерации. История хранится в памяти до выхода и не записывается в файлы. Для длинного разговора можно начать заново через `/clear`, когда контекст становится слишком большим.
+
 ## Прямое подключение к llama.cpp без API key
 
 На нашем сервере доступны два подключения: Open WebUI на порту `3000` с авторизацией и llama.cpp на порту `8080` с OpenAI-совместимым API. 09.10.2026 прямой запрос к `http://172.30.30.100:8080/v1/chat/completions` принят без заголовка Authorization и вернул ответ Qwen. Для этого подключения получать ключ Open WebUI не требуется.
@@ -209,7 +234,7 @@ qwen.cmd ask --prompt "Ответь кратко: сколько будет 17 +
 
 Для программного разбора ответа добавьте `--json`: stdout будет содержать полный JSON ответа. `--output` при этом сохраняет только текст ответа. Через `--system "текст"` можно добавить системную инструкцию для конкретного запроса.
 
-Каждый вызов передаёт новый запрос с указанным текстом. История предыдущих вызовов, содержимое проекта и файлы из текущего каталога автоматически не добавляются. Если нужен предыдущий ответ или исходники, включите их в следующий файл задания.
+Каждый вызов `ask` передаёт новый запрос с указанным текстом. История предыдущих вызовов `ask`, содержимое проекта и файлы из текущего каталога автоматически не добавляются. Если нужен предыдущий ответ или исходники, включите их в следующий файл задания. Интерактивный режим `chat` сохраняет контекст текущего разговора в памяти.
 
 ## 8. Запустить из другого терминала или каталога
 
@@ -473,6 +498,68 @@ def request(config, path, payload=None, authenticated=True, timeout=None):
     except urllib.error.URLError:
         raise RuntimeError('Cannot reach Open WebUI. Check QWEN_BASE_URL, network/VPN and server.') from None
 
+def run_chat(config, args):
+    model = args.model or config['model']
+    if not model:
+        raise ValueError('QWEN_MODEL is missing. Run models and configure it first.')
+    messages = [{'role': 'system', 'content': args.system}] if args.system else []
+    print('Qwen — чат в терминале')
+    print(f"Сервер: {config['base_url']}")
+    print('Пишите сообщения и нажимайте Enter. /exit — выход, /clear — новый разговор, /multi — несколько строк.')
+    while True:
+        try:
+            text = input('\nВы> ').strip()
+        except (EOFError, KeyboardInterrupt):
+            print('\nЧат завершён.')
+            return
+        if not text:
+            continue
+        if text.lower() in ('/exit', '/quit'):
+            print('Чат завершён.')
+            return
+        if text.lower() == '/clear':
+            messages = [{'role': 'system', 'content': args.system}] if args.system else []
+            print('Начат новый разговор.')
+            continue
+        if text.lower() == '/help':
+            print('/exit — выход; /clear — очистить контекст; /multi — ввод до строки с одной точкой.')
+            continue
+        if text.lower() == '/multi':
+            print('Вводите текст. Одна точка на отдельной строке завершает ввод.')
+            lines = []
+            try:
+                while True:
+                    line = input('... ')
+                    if line == '.':
+                        break
+                    lines.append(line)
+            except KeyboardInterrupt:
+                print('\nВвод отменён.')
+                continue
+            except EOFError:
+                print('\nЧат завершён.')
+                return
+            text = '\n'.join(lines).strip()
+            if not text:
+                continue
+        pending = messages + [{'role': 'user', 'content': text}]
+        try:
+            print('Qwen думает...', flush=True)
+            result = request(config, '/api/chat/completions' if config['api_style'] == 'openwebui' else '/chat/completions', {
+                'model': model, 'messages': pending, 'stream': False,
+                'max_tokens': args.max_tokens or config['max_tokens'],
+            }, timeout=args.timeout)
+            choices = result.get('choices') or []
+            answer = choices[0].get('message', {}).get('content') if choices else None
+            if not isinstance(answer, str) or not answer.strip():
+                raise RuntimeError('Модель не вернула текст. Увеличьте --max-tokens или проверьте сервер.')
+            messages = pending + [{'role': 'assistant', 'content': answer}]
+            print('\nQwen> ' + answer, flush=True)
+        except KeyboardInterrupt:
+            print('\nЗапрос прерван. Можно написать другое сообщение.')
+        except (RuntimeError, OSError, ValueError, KeyError) as error:
+            print(f'Ошибка: {error}', file=sys.stderr)
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--env', type=Path, default=ROOT / '.env', help='Config file; default: .env beside qwen.py (independent of working directory).')
@@ -482,6 +569,11 @@ def main():
     login.add_argument('--stdin', action='store_true', help='Read one email/password JSON object from stdin instead of prompting.')
     login.add_argument('--email', help='Account email (password is never accepted as a CLI argument).')
     sub.add_parser('models', help='List model IDs visible to your account.')
+    chat = sub.add_parser('chat', help='Interactive terminal conversation with in-memory context; /exit to quit.')
+    chat.add_argument('--model', help='Override QWEN_MODEL.')
+    chat.add_argument('--system', help='Optional instruction for the whole conversation.')
+    chat.add_argument('--max-tokens', type=int, help='Override QWEN_MAX_TOKENS.')
+    chat.add_argument('--timeout', type=int, help='Override QWEN_TIMEOUT.')
     ask = sub.add_parser('ask', help='Send text to the model; return answer to stdout or a file.')
     prompt = ask.add_mutually_exclusive_group(required=True)
     prompt.add_argument('--prompt', help='Short prompt text.')
@@ -527,6 +619,8 @@ def main():
     elif args.command == 'models':
         result = request(config, '/api/models' if config['api_style'] == 'openwebui' else '/models', timeout=30)
         print(json.dumps([{'id': model.get('id'), 'name': model.get('name')} for model in result.get('data', [])], ensure_ascii=False, indent=2))
+    elif args.command == 'chat':
+        run_chat(config, args)
     else:
         model = args.model or config['model']
         if not model:
@@ -557,6 +651,7 @@ def main():
         print(json.dumps(result, ensure_ascii=False) if args.json else answer)
 
 if __name__ == '__main__':
+    sys.stdin.reconfigure(encoding='utf-8')
     sys.stdout.reconfigure(encoding='utf-8')
     sys.stderr.reconfigure(encoding='utf-8')
     try:
@@ -576,6 +671,7 @@ if __name__ == '__main__':
 ```bat
 @echo off
 setlocal
+if "%~1"=="" goto interactive
 if defined QWEN_PYTHON goto custom_python
 if exist "%~dp0..\.graph-tests-venv\Scripts\python.exe" goto project_python
 where py >nul 2>nul
@@ -595,6 +691,9 @@ py -3 "%~dp0qwen.py" %*
 exit /b %errorlevel%
 :system_python
 python "%~dp0qwen.py" %*
+exit /b %errorlevel%
+:interactive
+call "%~dp0qwen.cmd" --env "%~dp0.env.direct.example" chat
 exit /b %errorlevel%
 ```
 
@@ -672,6 +771,8 @@ work/
 
 ```markdown
 # Работа агента с локальной Qwen
+
+Для человека, которому нужен обычный чат в терминале, достаточно запустить `qwen.cmd` без аргументов. Запускатель подключается к прямому серверу по `.env.direct.example`, показывает `Вы>` и сохраняет контекст до выхода `/exit`. Не предлагай человеку повторять `ask --prompt` для каждого сообщения, если ему нужен разговор.
 
 Для прямого подключения к llama.cpp без ключа используй `--env <папка клиента>/.env.direct.example` перед командой `models` или `ask`. В этом режиме адрес — `http://172.30.30.100:8080/v1`, `QWEN_API_STYLE=openai`, `QWEN_AUTH=none`; вход `login` не нужен. Шаблон можно скопировать в `.env`, чтобы использовать прямой режим по умолчанию.
 
