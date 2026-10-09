@@ -2,6 +2,48 @@
 
 Клиент вызывает модель на сервере `http://172.30.30.100:3000`. Он не устанавливает модель на новый компьютер: GGUF-файл и сервер остаются на прежнем сервере. Новый компьютер должен иметь доступ к этому адресу через локальную сеть или VPN.
 
+## Прямое подключение к llama.cpp без API key
+
+На нашем сервере доступны два подключения: Open WebUI на порту `3000` с авторизацией и llama.cpp на порту `8080` с OpenAI-совместимым API. 09.10.2026 прямой запрос к `http://172.30.30.100:8080/v1/chat/completions` принят без заголовка Authorization и вернул ответ Qwen. Для этого подключения получать ключ Open WebUI не требуется.
+
+Из папки клиента можно сразу выполнить:
+
+```cmd
+qwen.cmd --env .env.direct.example models
+qwen.cmd --env .env.direct.example ask --input examples\task.txt
+```
+
+Чтобы сделать прямое подключение основным, сохраните текущий `.env`, если он нужен, и скопируйте `.env.direct.example` в `.env`. Далее выполняйте обычные `qwen.cmd models` и `qwen.cmd ask ...` без `--env` и без `login`. Для этого режима нужны значения:
+
+```dotenv
+QWEN_API_STYLE=openai
+QWEN_BASE_URL=http://172.30.30.100:8080/v1
+QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
+QWEN_AUTH=none
+```
+
+`QWEN_AUTH=none` отключает передачу ключа и чтение файла сессии. Если авторизация включена на самом сервере llama.cpp, задайте `QWEN_AUTH=auto` и его реальный ключ в `QWEN_API_KEY`; ключ Open WebUI относится к другому сервису. [Документация llama.cpp](https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md).
+
+Другие программы могут использовать OpenAI SDK напрямую. Для отдельного Python-скрипта установите пакет командой `python -m pip install openai`, затем сохраните и запустите:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(
+    base_url="http://172.30.30.100:8080/v1",
+    api_key="not-needed",
+)
+response = client.chat.completions.create(
+    model="/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf",
+    messages=[{"role": "user", "content": "Сколько будет 17 + 25?"}],
+)
+print(response.choices[0].message.content)
+```
+
+`not-needed` здесь — непустая заглушка для SDK. На проверенном прямом сервере ключ не проверяется. Основной переносимый клиент `qwen.py` по-прежнему работает без установки пакета `openai`.
+
+Шаги ниже описывают подключение через Open WebUI; для прямого режима используйте шаблон `.env.direct.example` вместо `.env.example` и пропустите раздел авторизации.
+
 ## 1. Быстрый запуск на уже настроенном компьютере
 
 Сейчас папка находится здесь:
@@ -47,6 +89,7 @@ D:\Projects\another-project\local-qwen\
     qwen.py                 клиент
     qwen.cmd                запускатель для Windows
     .env.example            шаблон настроек без секретов
+    .env.direct.example     прямое подключение на порт 8080 без ключа
     .env                    ваши рабочие настройки
     .session.token          создаётся командой login
     .gitignore              исключает секреты и рабочие задания
@@ -269,7 +312,9 @@ python3 qwen.py ask --input examples/task.txt --output work/answer.txt
 
 ## 12. Проверки и протокол
 
-Клиент использует `POST /api/v1/auths/signin` для входа, `GET /api/models` для списка моделей и `POST /api/chat/completions` для запроса. Авторизация передаётся как Bearer token. [Описание API Open WebUI](https://docs.openwebui.com/reference/api-endpoints/).
+В режиме `QWEN_API_STYLE=openwebui` клиент использует `POST /api/v1/auths/signin` для входа, `GET /api/models` для списка моделей и `POST /api/chat/completions` для запроса. Авторизация передаётся как Bearer token. [Описание API Open WebUI](https://docs.openwebui.com/reference/api-endpoints/).
+
+В режиме `QWEN_API_STYLE=openai` к базовому URL с `/v1` добавляются `/models` и `/chat/completions`. При `QWEN_AUTH=none` заголовок авторизации не отправляется; команда `login` в этом режиме не используется.
 
 Файл `.env` не требует отдельного пакета: чтение реализовано в клиенте. По умолчанию запросы к локальному серверу идут без системного HTTP-прокси; `QWEN_USE_PROXY=true` включает его при необходимости.
 
@@ -316,6 +361,12 @@ def load_settings(env_file):
                 value = value[1:-1]
             values[key] = value
     values.update({key: value for key, value in os.environ.items() if key.startswith('QWEN_')})
+    api_style = values.get('QWEN_API_STYLE', 'openwebui').lower()
+    auth = values.get('QWEN_AUTH', 'auto').lower()
+    if api_style not in ('openwebui', 'openai') or auth not in ('auto', 'none'):
+        raise ValueError('QWEN_API_STYLE must be openwebui/openai; QWEN_AUTH must be auto/none.')
+    if api_style == 'openwebui' and auth == 'none':
+        raise ValueError('This client requires authorization for Open WebUI; use QWEN_AUTH=auto.')
     base = values.get('QWEN_BASE_URL', '').rstrip('/')
     if not base:
         raise ValueError(f'QWEN_BASE_URL is missing. Copy .env.example to {env_file} and configure it.')
@@ -327,6 +378,8 @@ def load_settings(env_file):
         token_file = env_file.parent / token_file
     return {
         'base_url': base,
+        'api_style': api_style,
+        'auth': auth,
         'model': values.get('QWEN_MODEL', ''),
         'api_key': values.get('QWEN_API_KEY', ''),
         'email': values.get('QWEN_EMAIL', ''),
@@ -374,6 +427,8 @@ def save_session(config, token):
         path.chmod(0o600)
 
 def access_token(config):
+    if config['auth'] == 'none':
+        return None
     if config['api_key']:
         return config['api_key']
     path = config['token_file']
@@ -395,7 +450,9 @@ def access_token(config):
 def request(config, path, payload=None, authenticated=True, timeout=None):
     headers = {'Accept': 'application/json'}
     if authenticated:
-        headers['Authorization'] = 'Bearer ' + access_token(config)
+        token = access_token(config)
+        if token:
+            headers['Authorization'] = 'Bearer ' + token
     body = None
     if payload is not None:
         headers['Content-Type'] = 'application/json'
@@ -440,11 +497,14 @@ def main():
     if args.command == 'status':
         print(json.dumps({
             'env_file': str(args.env.resolve()), 'base_url': config['base_url'], 'model': config['model'],
-            'auth': 'api_key' if config['api_key'] else ('session_file' if config['token_file'].exists() else 'not_configured'),
+            'api_style': config['api_style'],
+            'auth': 'none' if config['auth'] == 'none' else ('api_key' if config['api_key'] else ('session_file' if config['token_file'].exists() else 'not_configured')),
             'token_file': str(config['token_file']), 'timeout': config['timeout'], 'max_tokens': config['max_tokens'],
             'status_checks_network': False,
         }, ensure_ascii=False, indent=2))
     elif args.command == 'login':
+        if config['api_style'] != 'openwebui':
+            raise RuntimeError('login is for Open WebUI only. For a direct API use QWEN_AUTH=none or its server API key.')
         if args.stdin:
             credentials = json.loads(sys.stdin.readline())
             email, password = credentials['email'], credentials['password']
@@ -465,7 +525,7 @@ def main():
         save_session(config, token)
         print(json.dumps({'authenticated': True, 'token_file': str(config['token_file']), 'storage': 'Windows DPAPI' if os.name == 'nt' else 'file permissions 0600', 'expires_at': result.get('expires_at'), 'api_key_takes_priority': bool(config['api_key'])}, ensure_ascii=False))
     elif args.command == 'models':
-        result = request(config, '/api/models', timeout=30)
+        result = request(config, '/api/models' if config['api_style'] == 'openwebui' else '/models', timeout=30)
         print(json.dumps([{'id': model.get('id'), 'name': model.get('name')} for model in result.get('data', [])], ensure_ascii=False, indent=2))
     else:
         model = args.model or config['model']
@@ -483,7 +543,7 @@ def main():
         if args.system:
             messages.append({'role': 'system', 'content': args.system})
         messages.append({'role': 'user', 'content': text})
-        result = request(config, '/api/chat/completions', {
+        result = request(config, '/api/chat/completions' if config['api_style'] == 'openwebui' else '/chat/completions', {
             'model': model, 'messages': messages, 'stream': False,
             'max_tokens': args.max_tokens or config['max_tokens'],
         }, timeout=args.timeout)
@@ -547,6 +607,8 @@ exit /b %errorlevel%
 
 ```dotenv
 # Copy this file to .env beside qwen.py. Environment variables override this file.
+QWEN_API_STYLE=openwebui
+QWEN_AUTH=auto
 QWEN_BASE_URL=http://172.30.30.100:3000
 QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
 
@@ -562,6 +624,26 @@ QWEN_TOKEN_FILE=.session.token
 QWEN_TIMEOUT=180
 QWEN_MAX_TOKENS=4096
 # Direct connection by default; set true only if this server requires your HTTP proxy.
+QWEN_USE_PROXY=false
+```
+
+</details>
+
+### .env.direct.example
+
+<details>
+<summary>Показать полный файл .env.direct.example</summary>
+
+```dotenv
+# Direct llama.cpp API. On this server it was tested without authorization.
+# This file can be used directly: qwen.cmd --env .env.direct.example models
+QWEN_API_STYLE=openai
+QWEN_BASE_URL=http://172.30.30.100:8080/v1
+QWEN_MODEL=/mnt/models/Qwen3.8-35B-A3B-Distill/Qwen3.8-35B-A3B-Q4_K_M.gguf
+QWEN_AUTH=none
+QWEN_API_KEY=
+QWEN_TIMEOUT=180
+QWEN_MAX_TOKENS=4096
 QWEN_USE_PROXY=false
 ```
 
@@ -590,6 +672,8 @@ work/
 
 ```markdown
 # Работа агента с локальной Qwen
+
+Для прямого подключения к llama.cpp без ключа используй `--env <папка клиента>/.env.direct.example` перед командой `models` или `ask`. В этом режиме адрес — `http://172.30.30.100:8080/v1`, `QWEN_API_STYLE=openai`, `QWEN_AUTH=none`; вход `login` не нужен. Шаблон можно скопировать в `.env`, чтобы использовать прямой режим по умолчанию.
 
 Клиент находится в этой переносимой папке, файл `qwen.py`. Адрес, модель и способ авторизации заданы в соседнем `.env`; файл загружается относительно скрипта, независимо от текущего рабочего каталога. Не выводи `.env`, пароли или токены в чат и журналы.
 
