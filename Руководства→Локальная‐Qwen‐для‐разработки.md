@@ -23,7 +23,7 @@ local-qwen.cmd
 
 `--cd ..` задаёт Codex корень проекта — родительскую папку клиента с исходниками и `AGENTS.md`. В PowerShell при запуске из папки клиента используйте `.\codex-local.cmd --cd ..` и `.\local-qwen.cmd`.
 
-**Общая папка через `Path`:** положите всю папку в `D:\Tools\local-qwen`, добавьте **эту папку** в пользовательский `Path` и откройте новый терминал. Копировать клиент в каждый проект не требуется. Перейдите в корень нужного проекта:
+**Общая папка через `Path`:** положите всю папку в `D:\Tools\local-qwen`, один раз выполните **`.\setup.ps1`** из этой папки. Она сама добавит текущую папку в пользовательский `Path` и включит короткие команды в текущем PowerShell. Копировать клиент в каждый проект не требуется. Перейдите в корень нужного проекта:
 
 ```cmd
 cd /d D:\Projects\my-project
@@ -31,7 +31,7 @@ codex-local.cmd
 local-qwen.cmd
 ```
 
-В этом варианте Codex использует текущий каталог проекта; **`--cd ..` не добавляйте**. Настройки и история остаются в общей папке клиента. Пошаговая настройка `Path` приведена в разделе «1. Запустить сейчас».
+В этом варианте Codex использует текущий каталог проекта; **`--cd ..` не добавляйте**. Настройки и история остаются в общей папке клиента. После настройки можно вводить `codex-local`, `local-qwen` и `qwen-client` без `.cmd`. При переносе повторите `setup.ps1` из нового расположения. Порядок настройки и запасной `setup.cmd` приведены в разделе «1. Запустить сейчас».
 
 Для клиента через Open WebUI сначала настройте `.env` рядом с `qwen.py` на адрес `http://172.30.30.100:3000` и авторизацию. Из папки клиента либо через `Path` запустите чат или разовое задание:
 
@@ -112,40 +112,54 @@ codex-local.cmd --cd ..
 
 **При размещении клиента внутри проекта команды запуска выполняйте из `<проект>\local-qwen`.** Параметр `--cd ..` задаёт Codex рабочий корень — родительскую папку проекта, где находятся исходники и `AGENTS.md`. Без этого параметра при запуске из `local-qwen` рабочим каталогом Codex станет сама папка клиента. Команда `codex` сама по себе использует обычную конфигурацию установленного Codex; здесь используйте **`codex-local.cmd --cd ..`** (в PowerShell — `.\codex-local.cmd --cd ..`).
 
-### Общая папка через Path
+### Общая папка: переносимая настройка коротких команд
 
-Чтобы пользоваться одним клиентом для всех проектов, поместите всю папку в постоянное место, например **`D:\Tools\local-qwen`**. Копировать её в каждый проект тогда не требуется.
+Поместите всю папку `local-qwen` в любое постоянное место, например `D:\Tools\local-qwen`. Настройка лежит **в самой папке** и определяет её путь при запуске. Копировать клиент в каждый проект не требуется.
 
-1. Откройте в Windows «Изменение переменных среды текущего пользователя».
-2. В разделе пользовательских переменных выберите `Path` → «Изменить» → «Создать» и добавьте **`D:\Tools\local-qwen`**. Добавляйте путь к папке, а не к файлу `.cmd`; сохраните существующие записи `Path`.
-3. Сохраните изменения и откройте новый терминал. В cmd проверьте `where codex-local.cmd`, `where local-qwen.cmd` и `where qwen-client.cmd`; пути должны вести в выбранную общую папку. В PowerShell используйте `where.exe`.
-4. Перейдите в корень нужного проекта и запускайте команды оттуда:
+Один раз откройте PowerShell в этой папке и выполните:
 
-```cmd
-cd /d D:\Projects\my-project
-codex-local.cmd
+```powershell
+.\setup.ps1
 ```
 
-В уже открытом PowerShell:
+Готово: команды **`codex-local`**, **`local-qwen`** и **`qwen-client`** доступны в этом PowerShell сразу, а также в новых терминалах. Администраторские права не нужны: настройка добавляет текущую папку в пользовательский `Path`, сохраняя остальные записи.
+
+Перейдите в корень любого проекта и запустите:
 
 ```powershell
 Set-Location "D:\Projects\my-project"
-codex-local.cmd
+codex-local
 ```
 
-**При запуске через `Path` из корня проекта `--cd ..` не добавляйте:** Codex использует текущий каталог проекта. Альтернативно задайте его явно: `codex-local.cmd --cd "D:\Projects\my-project"`. Для разового задания из корня проекта используйте `codex-local.cmd exec -s workspace-write --skip-git-repo-check "<задание>"`.
+**При запуске из корня проекта `--cd ..` не добавляйте:** Codex использует текущий каталог проекта. Другой каталог можно задать явно: `codex-local --cd "D:\Projects\my-project"`. Для разового задания: `codex-local exec -s workspace-write --skip-git-repo-check "<задание>"`.
 
-Остальные команды доступны из того же терминала:
+Обычный чат через прямой сервер без ключа:
 
-```cmd
-local-qwen.cmd
-qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example models
-qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example ask --input task.txt --output answer.txt
+```powershell
+local-qwen
 ```
 
-`local-qwen.cmd` открывает обычный чат через прямой сервер без ключа. Для настроенного подключения через Open WebUI используйте `qwen-client.cmd chat`, `qwen-client.cmd models` и `qwen-client.cmd ask ...` без `--env`.
+Клиент с настройками `.env` рядом с `qwen.py`:
 
-Настройки `.env`, `codex-home/config.toml` и история Codex остаются в общей папке клиента. Относительные пути `ask --input` и `--output` отсчитываются от текущего каталога терминала; для `--env` из другого каталога указывайте полный путь. Локальный клиент называется **`qwen-client.cmd`**. Имя `qwen.cmd` относится к отдельно установленному Qwen Code.
+```powershell
+qwen-client models
+qwen-client chat
+qwen-client ask --input task.txt --output answer.txt
+```
+
+Для прямого режима без ключа укажите полный путь к шаблону:
+
+```powershell
+qwen-client --env "D:\Tools\local-qwen\.env.direct.example" models
+```
+
+**При переносе папки на другой компьютер или в другое место снова выполните `setup.ps1` из её нового расположения.** Windows хранит `Path` отдельно от папки; эта команда регистрирует новый путь. Скрипты и конфигурация переносятся вместе с папкой, абсолютный путь компьютера в них не закреплён. На новом компьютере также должны быть установлены Python и Codex CLI.
+
+Если PowerShell блокирует запуск `.ps1`, выполните **`.\setup.cmd`** из этой же папки, затем полностью закройте и заново откройте терминал. В cmd настройка запускается командой `setup.cmd` и сразу обновляет текущую сессию cmd.
+
+Чтобы включить короткие команды только в текущем терминале без сохранения пользовательского `Path`, используйте `.\setup.ps1 -SessionOnly` в PowerShell либо `setup.cmd --session-only` в cmd.
+
+Настройки `.env`, `codex-home/config.toml` и история Codex остаются в общей папке клиента. Относительные пути `--input` и `--output` отсчитываются от текущего каталога терминала; путь после `--env` из другого каталога указывайте полностью. Локальный клиент называется `qwen-client`; имя `qwen` относится к отдельно установленному Qwen Code.
 
 ## 2. Что установить на другом компьютере
 
@@ -157,7 +171,7 @@ qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example ask --input task.t
    codex --version
    ```
 
-3. Выберите размещение. Для общей папки распакуйте архив в `D:\Tools` и добавьте `D:\Tools\local-qwen` в `Path` по инструкции выше. Для размещения внутри проекта распакуйте `local-qwen-portable.zip` **в корень нужного проекта**, например `D:\Projects\my-project`. Получится `D:\Projects\my-project\local-qwen`. Если папка уже подготовлена, скопируйте её целиком внутрь проекта. Проверьте, что файлы находятся непосредственно в `<проект>\local-qwen`, без лишней вложенной папки `local-qwen\local-qwen`.
+3. Выберите размещение. Для общей папки распакуйте архив в `D:\Tools` и выполните `setup.ps1` из `D:\Tools\local-qwen` по инструкции выше. Для размещения внутри проекта распакуйте `local-qwen-portable.zip` **в корень нужного проекта**, например `D:\Projects\my-project`. Получится `D:\Projects\my-project\local-qwen`. Если папка уже подготовлена, скопируйте её целиком внутрь проекта. Проверьте, что файлы находятся непосредственно в `<проект>\local-qwen`, без лишней вложенной папки `local-qwen\local-qwen`.
 4. Убедитесь, что компьютер видит `172.30.30.100:8080` через вашу сеть или VPN.
 5. Для общей папки через `Path` перейдите в корень проекта и выполните `codex-local.cmd`. Для папки внутри проекта перейдите в `<проект>\local-qwen` и выполните `codex-local.cmd --cd ..` в cmd либо `.\codex-local.cmd --cd ..` в уже открытом PowerShell.
 
@@ -168,6 +182,9 @@ qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example ask --input task.t
 ```text
 local-qwen/
     codex-local.cmd         одна команда запуска для Windows
+    setup.ps1               настройка коротких команд в PowerShell
+    setup.cmd               настройка для cmd и запасной запуск из PowerShell
+    setup_path.py           регистрация пути текущей папки
     codex_local.py          запуск Codex и адаптер к серверу Qwen
     codex-home/
         config.toml        адрес сервера, модель и настройки Codex
@@ -268,7 +285,7 @@ codex-local.cmd --cd ..
 
 ## Файлы для установки со страницы Wiki
 
-Создайте папку `local-qwen` в корне проекта либо в общей папке, например `D:\Tools\local-qwen`, и подпапку `codex-home` внутри неё. Для запуска настоящего Codex с локальной Qwen сохраните первые четыре блока в UTF-8 под указанными именами. Сохраните руководство выше как `README.md`. Для папки внутри проекта перейдите в `<проект>\local-qwen` и выполните `codex-local.cmd --cd ..`; для общей папки добавьте её в пользовательский `Path` и выполняйте `codex-local.cmd` из корня проекта. Остальные блоки предоставляют дополнительный обычный чат-клиент `qwen-client.cmd`; `.env` и вход через Open WebUI для Codex не нужны. Для имён с точкой выберите в редакторе «Все файлы», чтобы не появился суффикс `.txt`.
+Создайте папку `local-qwen` в корне проекта либо в общей папке, например `D:\Tools\local-qwen`, и подпапку `codex-home` внутри неё. Для запуска настоящего Codex с локальной Qwen сохраните первые четыре блока в UTF-8 под указанными именами. Сохраните руководство выше как `README.md`. Для папки внутри проекта перейдите в `<проект>\local-qwen` и выполните `codex-local.cmd --cd ..`; для общей папки сохраните также `setup.ps1`, `setup.cmd` и `setup_path.py`, один раз выполните `setup.ps1` из этой папки и запускайте `codex-local` из корня проекта. Остальные блоки предоставляют дополнительный обычный чат-клиент `qwen-client.cmd`; `.env` и вход через Open WebUI для Codex не нужны. Для имён с точкой выберите в редакторе «Все файлы», чтобы не появился суффикс `.txt`.
 
 ### codex-local.cmd
 
@@ -545,6 +562,144 @@ screen_reader_detection_done = true
     }
   ]
 }
+```
+
+</details>
+
+### setup.ps1
+
+<details>
+<summary>Показать полный файл setup.ps1</summary>
+
+```powershell
+param([switch]$SessionOnly)
+
+$ErrorActionPreference = 'Stop'
+$clientFolder = $PSScriptRoot
+$pythonArguments = @()
+if ($env:QWEN_PYTHON) {
+    $pythonExecutable = $env:QWEN_PYTHON
+} elseif (Test-Path -LiteralPath (Join-Path $clientFolder '..\.graph-tests-venv\Scripts\python.exe')) {
+    $pythonExecutable = Join-Path $clientFolder '..\.graph-tests-venv\Scripts\python.exe'
+} elseif (Get-Command py.exe -ErrorAction SilentlyContinue) {
+    $pythonExecutable = 'py.exe'
+    $pythonArguments += '-3'
+} elseif (Get-Command python.exe -ErrorAction SilentlyContinue) {
+    $pythonExecutable = 'python.exe'
+} else {
+    throw 'Python not found. Install Python or set QWEN_PYTHON.'
+}
+$pythonArguments += Join-Path $clientFolder 'setup_path.py'
+if ($SessionOnly) { $pythonArguments += '--session-only' }
+& $pythonExecutable @pythonArguments
+if ($LASTEXITCODE -ne 0) { throw 'Portable PATH setup failed.' }
+
+$pathEntries = @($env:Path -split ';' | Where-Object {
+    $_ -and $_.Trim().Trim('"').TrimEnd('\') -ine $clientFolder.TrimEnd('\')
+})
+$env:Path = (@($clientFolder) + $pathEntries) -join ';'
+Write-Host 'Commands ready in this PowerShell: codex-local, local-qwen, qwen-client'
+```
+
+</details>
+
+### setup.cmd
+
+<details>
+<summary>Показать полный файл setup.cmd</summary>
+
+```bat
+@echo off
+setlocal
+if defined QWEN_PYTHON goto custom_python
+if exist "%~dp0..\.graph-tests-venv\Scripts\python.exe" goto project_python
+where py >nul 2>nul
+if not errorlevel 1 goto python_launcher
+where python >nul 2>nul
+if not errorlevel 1 goto system_python
+echo Python 3.10+ not found. Install Python or set QWEN_PYTHON. 1>&2
+exit /b 1
+:custom_python
+"%QWEN_PYTHON%" "%~dp0setup_path.py" %*
+goto completed
+:project_python
+"%~dp0..\.graph-tests-venv\Scripts\python.exe" "%~dp0setup_path.py" %*
+goto completed
+:python_launcher
+py -3 "%~dp0setup_path.py" %*
+goto completed
+:system_python
+python "%~dp0setup_path.py" %*
+:completed
+if errorlevel 1 exit /b 1
+endlocal & set "PATH=%~dp0;%PATH%"
+echo Commands ready in cmd: codex-local, local-qwen, qwen-client
+echo If you ran setup.cmd from PowerShell, close and reopen the terminal.
+exit /b 0
+```
+
+</details>
+
+### setup_path.py
+
+<details>
+<summary>Показать полный файл setup_path.py</summary>
+
+```python
+"""Register this portable folder in the current user's Windows PATH."""
+from pathlib import Path
+import argparse
+import ctypes
+import os
+import sys
+import winreg
+
+ROOT = Path(__file__).resolve().parent
+
+
+def path_with_folder(value):
+    target = os.path.normcase(os.path.normpath(str(ROOT)))
+    entries = []
+    for entry in value.split(';'):
+        normalized = os.path.normcase(os.path.normpath(os.path.expandvars(entry.strip().strip('"'))))
+        if entry.strip() and normalized != target:
+            entries.append(entry)
+    return ';'.join([str(ROOT), *entries])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--session-only', action='store_true', help='Skip persistent user PATH registration; used by the shell wrappers.')
+    args = parser.parse_args()
+    for name in ('codex-local.cmd', 'qwen-client.cmd', 'local-qwen.cmd'):
+        if not (ROOT / name).is_file():
+            raise RuntimeError('Missing portable launcher: ' + name)
+    if not args.session_only:
+        with winreg.CreateKeyEx(winreg.HKEY_CURRENT_USER, 'Environment', 0, winreg.KEY_QUERY_VALUE | winreg.KEY_SET_VALUE) as key:
+            try:
+                current, kind = winreg.QueryValueEx(key, 'Path')
+            except FileNotFoundError:
+                current, kind = '', winreg.REG_EXPAND_SZ
+            updated = path_with_folder(current)
+            if updated != current:
+                winreg.SetValueEx(key, 'Path', 0, kind, updated)
+        result = ctypes.c_size_t()
+        broadcast = ctypes.windll.user32.SendMessageTimeoutW
+        broadcast.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_size_t, ctypes.c_wchar_p, ctypes.c_uint, ctypes.c_uint, ctypes.POINTER(ctypes.c_size_t)]
+        broadcast.restype = ctypes.c_ssize_t
+        broadcast(0xFFFF, 0x001A, 0, 'Environment', 0x0002, 3000, ctypes.byref(result))
+        print('User PATH configured for: ' + str(ROOT))
+    else:
+        print('Session PATH folder: ' + str(ROOT))
+    return 0
+
+
+if __name__ == '__main__':
+    try:
+        sys.exit(main())
+    except (OSError, RuntimeError) as error:
+        print('Portable setup failed: ' + str(error), file=sys.stderr)
+        sys.exit(1)
 ```
 
 </details>
@@ -993,7 +1148,7 @@ codex-home/*
 
 Для папки внутри проекта сначала скопируй всю папку `local-qwen` внутрь нужного проекта. **В этом варианте команды клиента запускай с рабочим каталогом `<проект>\local-qwen`.** Для cmd перейди туда командой `cd /d "<проект>\local-qwen"`; для инструмента выполнения команд задай этот путь как `workdir`.
 
-**Общая папка через `Path`:** клиент может лежать, например, в `D:\Tools\local-qwen`, добавленной в пользовательский `Path`. Запускай `codex-local.cmd` из корня нужного проекта, без `--cd ..`. Для разового задания: `codex-local.cmd exec -s workspace-write --skip-git-repo-check "<задание>"`. Для обычного чата: `local-qwen.cmd`; для команд клиента: `qwen-client.cmd`. Настройки остаются в общей папке, а относительные пути задания и ответа отсчитываются от рабочего каталога процесса. Для прямого режима путь после `--env` задавай абсолютным.
+**Общая папка через `Path`:** клиент может лежать, например, в `D:\Tools\local-qwen`, зарегистрированной командой `setup.ps1` из этой папки. При переносе сначала повтори настройку из нового расположения; настройка без изменения пользовательского Path доступна через `setup.ps1 -SessionOnly`. Запускай `codex-local.cmd` из корня нужного проекта, без `--cd ..`. Для разового задания: `codex-local.cmd exec -s workspace-write --skip-git-repo-check "<задание>"`. Для обычного чата: `local-qwen.cmd`; для команд клиента: `qwen-client.cmd`. Настройки остаются в общей папке, а относительные пути задания и ответа отсчитываются от рабочего каталога процесса. Для прямого режима путь после `--env` задавай абсолютным.
 
 Пользователю нужен Codex CLI, работающий на локальной модели Qwen и использующий свои инструменты доступа к проекту. При размещении внутри проекта из папки клиента запускай `codex-local.cmd --cd ..`. В уже открытом PowerShell: `.\codex-local.cmd --cd ..`. Параметр `--cd ..` задаёт рабочим корнем Codex родительскую папку проекта с исходниками и `AGENTS.md`. Для отдельного задания: `codex-local.cmd exec --cd .. -s workspace-write --skip-git-repo-check "<задание>"`. Для файла UTF-8 в cmd: `codex-local.cmd exec --cd .. -s workspace-write --skip-git-repo-check - < "<файл задания>"`.
 
@@ -1157,7 +1312,7 @@ D:\Projects\another-project\local-qwen\
     work\                   задания и ответы, создаётся при работе
 ```
 
-Для чистой установки распакуйте `local-qwen-portable.zip` в корень проекта и перейдите в `<проект>\local-qwen`. Для общей установки распакуйте архив в `D:\Tools` и добавьте `D:\Tools\local-qwen` в пользовательский `Path`. Архив содержит скрипты, шаблон и инструкции; рабочих секретов и сессии в нём нет.
+Для чистой установки распакуйте `local-qwen-portable.zip` в корень проекта и перейдите в `<проект>\local-qwen`. Для общей установки распакуйте архив в `D:\Tools` и выполните `setup.ps1` из `D:\Tools\local-qwen`. Архив содержит скрипты, шаблон и инструкции; рабочих секретов и сессии в нём нет.
 
 Если у вас только страница Wiki, исходники необходимых файлов приведены в разделе «Файлы для установки со страницы Wiki» внизу страницы. Сохраните каждый блок под указанным именем в одну папку; установите Python и продолжайте со следующего шага.
 
@@ -1271,40 +1426,54 @@ qwen-client.cmd ask --prompt "Ответь кратко: сколько буде
 
 ## 8. Общая папка и запуск из любого проекта через Path
 
-### Общая папка через Path
+### Общая папка: переносимая настройка коротких команд
 
-Чтобы пользоваться одним клиентом для всех проектов, поместите всю папку в постоянное место, например **`D:\Tools\local-qwen`**. Копировать её в каждый проект тогда не требуется.
+Поместите всю папку `local-qwen` в любое постоянное место, например `D:\Tools\local-qwen`. Настройка лежит **в самой папке** и определяет её путь при запуске. Копировать клиент в каждый проект не требуется.
 
-1. Откройте в Windows «Изменение переменных среды текущего пользователя».
-2. В разделе пользовательских переменных выберите `Path` → «Изменить» → «Создать» и добавьте **`D:\Tools\local-qwen`**. Добавляйте путь к папке, а не к файлу `.cmd`; сохраните существующие записи `Path`.
-3. Сохраните изменения и откройте новый терминал. В cmd проверьте `where codex-local.cmd`, `where local-qwen.cmd` и `where qwen-client.cmd`; пути должны вести в выбранную общую папку. В PowerShell используйте `where.exe`.
-4. Перейдите в корень нужного проекта и запускайте команды оттуда:
+Один раз откройте PowerShell в этой папке и выполните:
 
-```cmd
-cd /d D:\Projects\my-project
-codex-local.cmd
+```powershell
+.\setup.ps1
 ```
 
-В уже открытом PowerShell:
+Готово: команды **`codex-local`**, **`local-qwen`** и **`qwen-client`** доступны в этом PowerShell сразу, а также в новых терминалах. Администраторские права не нужны: настройка добавляет текущую папку в пользовательский `Path`, сохраняя остальные записи.
+
+Перейдите в корень любого проекта и запустите:
 
 ```powershell
 Set-Location "D:\Projects\my-project"
-codex-local.cmd
+codex-local
 ```
 
-**При запуске через `Path` из корня проекта `--cd ..` не добавляйте:** Codex использует текущий каталог проекта. Альтернативно задайте его явно: `codex-local.cmd --cd "D:\Projects\my-project"`. Для разового задания из корня проекта используйте `codex-local.cmd exec -s workspace-write --skip-git-repo-check "<задание>"`.
+**При запуске из корня проекта `--cd ..` не добавляйте:** Codex использует текущий каталог проекта. Другой каталог можно задать явно: `codex-local --cd "D:\Projects\my-project"`. Для разового задания: `codex-local exec -s workspace-write --skip-git-repo-check "<задание>"`.
 
-Остальные команды доступны из того же терминала:
+Обычный чат через прямой сервер без ключа:
 
-```cmd
-local-qwen.cmd
-qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example models
-qwen-client.cmd --env D:\Tools\local-qwen\.env.direct.example ask --input task.txt --output answer.txt
+```powershell
+local-qwen
 ```
 
-`local-qwen.cmd` открывает обычный чат через прямой сервер без ключа. Для настроенного подключения через Open WebUI используйте `qwen-client.cmd chat`, `qwen-client.cmd models` и `qwen-client.cmd ask ...` без `--env`.
+Клиент с настройками `.env` рядом с `qwen.py`:
 
-Настройки `.env`, `codex-home/config.toml` и история Codex остаются в общей папке клиента. Относительные пути `ask --input` и `--output` отсчитываются от текущего каталога терминала; для `--env` из другого каталога указывайте полный путь. Локальный клиент называется **`qwen-client.cmd`**. Имя `qwen.cmd` относится к отдельно установленному Qwen Code.
+```powershell
+qwen-client models
+qwen-client chat
+qwen-client ask --input task.txt --output answer.txt
+```
+
+Для прямого режима без ключа укажите полный путь к шаблону:
+
+```powershell
+qwen-client --env "D:\Tools\local-qwen\.env.direct.example" models
+```
+
+**При переносе папки на другой компьютер или в другое место снова выполните `setup.ps1` из её нового расположения.** Windows хранит `Path` отдельно от папки; эта команда регистрирует новый путь. Скрипты и конфигурация переносятся вместе с папкой, абсолютный путь компьютера в них не закреплён. На новом компьютере также должны быть установлены Python и Codex CLI.
+
+Если PowerShell блокирует запуск `.ps1`, выполните **`.\setup.cmd`** из этой же папки, затем полностью закройте и заново откройте терминал. В cmd настройка запускается командой `setup.cmd` и сразу обновляет текущую сессию cmd.
+
+Чтобы включить короткие команды только в текущем терминале без сохранения пользовательского `Path`, используйте `.\setup.ps1 -SessionOnly` в PowerShell либо `setup.cmd --session-only` в cmd.
+
+Настройки `.env`, `codex-home/config.toml` и история Codex остаются в общей папке клиента. Относительные пути `--input` и `--output` отсчитываются от текущего каталога терминала; путь после `--env` из другого каталога указывайте полностью. Локальный клиент называется `qwen-client`; имя `qwen` относится к отдельно установленному Qwen Code.
 
 При размещении внутри проекта команды выполняйте из `<проект>\local-qwen`. При общей установке через `Path` команды выполняйте из корня нужного проекта. `qwen-client.cmd --env "D:\Private\qwen.env" models` выбирает другой файл настроек; `--env` указывается перед командой. Переменные окружения `QWEN_*` имеют приоритет над полями `.env`; команда `status` показывает настройки без секретов.
 
